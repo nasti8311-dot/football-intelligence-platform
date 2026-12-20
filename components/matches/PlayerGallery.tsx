@@ -9,6 +9,7 @@ type Player = {
   nationality: string;
   shirtNumber?: number | null;
   image: string;
+  attribution: string;
   team: string;
 };
 
@@ -78,6 +79,7 @@ export default function PlayerGallery({ matchId }: { matchId: string }) {
                 <p className="mt-1 truncate text-xs text-slate-400">
                   {player.shirtNumber ? `#${player.shirtNumber} · ` : ""}{player.position}
                 </p>
+                {player.attribution && <p className="mt-1 line-clamp-2 text-[10px] text-slate-500">{player.attribution}</p>}
               </div>
             </article>
           ))}
