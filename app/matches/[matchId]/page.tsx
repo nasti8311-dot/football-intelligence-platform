@@ -3,6 +3,8 @@ import { prisma } from "@/lib/prisma";
 import TeamBadge from "@/components/TeamBadge";
 import PlayerGallery from "@/components/matches/PlayerGallery";
 import MatchCenter from "@/components/matches/MatchCenter";
+import { MatchLiveProvider } from "@/components/matches/MatchLiveProvider";
+import LiveScoreDisplay from "@/components/matches/LiveScoreDisplay";
 import { analyzeNews } from "@/lib/news-intelligence";
 
 export const dynamic = "force-dynamic";
@@ -118,6 +120,7 @@ export default async function MatchDetailPage({
     .slice(0, 5);
 
   return (
+    <MatchLiveProvider matchId={matchId} initialStatus={row.status} initialHomeGoals={row.homeGoals} initialAwayGoals={row.awayGoals}>
     <main className="min-h-screen stadium-page px-4 pb-28 pt-4 text-white md:px-6">
       <div className="mx-auto max-w-6xl space-y-6">
         <section className="glass-card glow rounded-[2rem] p-6 md:p-10">
@@ -135,7 +138,7 @@ export default async function MatchDetailPage({
               <p className="text-xs uppercase tracking-[0.3em] text-lime-300">
                 {row.league?.name || "Match"}
               </p>
-              <div className="mt-3 flex flex-col items-center gap-2"><p className="text-5xl font-black tabular-nums text-white">{row.homeGoals != null && row.awayGoals != null ? `${row.homeGoals} : ${row.awayGoals}` : "VS"}</p><span className={`rounded-full px-3 py-1 text-[10px] font-black tracking-widest ${row.status === "LIVE" ? "bg-red-500/15 text-red-300" : row.status === "FINISHED" ? "bg-slate-700 text-slate-300" : "bg-lime-300/10 text-lime-300"}`}>{row.status === "LIVE" ? "● LIVE" : row.status === "FINISHED" ? "FULL TIME" : row.status === "POSTPONED" ? "VERSCHOBEN" : row.status === "CANCELLED" ? "ABGESAGT" : "KICK-OFF"}</span></div>
+              <LiveScoreDisplay />
               <p className="mt-3 text-sm text-slate-400">
                 {row.kickoff
                   ? new Date(row.kickoff).toLocaleString("de-DE")
@@ -230,6 +233,7 @@ export default async function MatchDetailPage({
         </section>
       </div>
     </main>
+    </MatchLiveProvider>
   );
 }
 
