@@ -107,7 +107,7 @@ async function syncSport(sport: string, dbMatches: any[]) {
   let saved = 0;
 
   const debug: any[] = [];
-  const pendingWrites: Promise<any>[] = [];
+  const pendingWrites: Array<() => Promise<any>> = [];
 
   for (const game of games) {
     const oddsTime = new Date(game.commence_time).getTime();
@@ -161,7 +161,7 @@ async function syncSport(sport: string, dbMatches: any[]) {
               ? outcome.name
               : `${outcome.name} ${outcome.point ?? ""}`.trim();
 
-          pendingWrites.push(prisma.bookmakerOdds.upsert({
+          pendingWrites.push(() => prisma.bookmakerOdds.upsert({
             where: {
               matchId_bookmaker_market_outcome: {
                 matchId: match.id,
@@ -216,7 +216,7 @@ export async function GET() {
     sports.map((sport) => syncSport(sport, dbMatches))
   );
   const results: any[] = [];
-  const writes: Promise<any>[] = [];
+  const writes: Array<() => Promise<any>> = [];
 
   settled.forEach((item, index) => {
     if (item.status === "fulfilled") {
@@ -237,7 +237,7 @@ export async function GET() {
   let saved = 0;
   const writeErrors: string[] = [];
   for (let i = 0; i < writes.length; i += 25) {
-    const batch = await Promise.allSettled(writes.slice(i, i + 25));
+    const batch = await Promise.allSettled(writes.slice(i, i + 25).map((write) => write()));
     for (const result of batch) {
       if (result.status === "fulfilled") saved++;
       else writeErrors.push((result.reason as any)?.message || "Database write failed");
