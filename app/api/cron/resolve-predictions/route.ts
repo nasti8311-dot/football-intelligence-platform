@@ -1,3 +1,4 @@
+import { authorizeCron } from "@/lib/cron-auth";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
@@ -46,7 +47,9 @@ function resolvePick({
   return null;
 }
 
-export async function GET() {
+export async function GET(request: Request) {
+  const unauthorized = authorizeCron(request);
+  if (unauthorized) return unauthorized;
   const snapshots = await prisma.predictionSnapshot.findMany({
     where: {
       isCorrect: null,
