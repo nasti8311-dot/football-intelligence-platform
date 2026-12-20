@@ -23,10 +23,6 @@
     {
       "path": "/api/cron/resolve-predictions",
       "schedule": "50 6 * * *"
-    },
-    {
-      "path": "/api/cron/sync-live-matches",
-      "schedule": "*/5 * * * *"
     }
   ]
 }
