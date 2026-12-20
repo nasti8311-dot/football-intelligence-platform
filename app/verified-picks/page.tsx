@@ -167,17 +167,17 @@ export default async function VerifiedPicksPage() {
   });
 
   return (
-    <main className="min-h-screen bg-[#050707] px-4 py-8 text-white md:px-8">
+    <main className="min-h-screen bg-[#070b0a] px-4 py-8 text-white md:px-8">
       <div className="mx-auto max-w-7xl space-y-8">
-        <section className="relative overflow-hidden rounded-[2.75rem] border border-white/10 bg-gradient-to-br from-emerald-500/10 via-white/[0.04] to-black p-8 shadow-[0_0_120px_rgba(16,185,129,0.08)] md:p-12">
-          <div className="absolute right-0 top-0 h-80 w-80 rounded-full bg-emerald-400/10 blur-3xl" />
+        <section className="relative overflow-hidden rounded-[2.75rem] border border-white/10 bg-gradient-to-br from-lime-500/10 via-white/[0.04] to-black p-8 shadow-[0_0_120px_rgba(16,185,129,0.08)] md:p-12">
+          <div className="absolute right-0 top-0 h-80 w-80 rounded-full bg-lime-300/10 blur-3xl" />
 
           <div className="relative z-10">
-            <div className="inline-flex rounded-full border border-emerald-400/20 bg-emerald-400/10 px-4 py-2 text-xs font-black uppercase tracking-[0.25em] text-emerald-300">
+            <div className="inline-flex rounded-full border border-lime-300/20 bg-lime-300/10 px-4 py-2 text-xs font-black uppercase tracking-[0.25em] text-lime-300">
               Täglich aktualisierte Auswahl
             </div>
 
-            <h1 className="mt-6 text-6xl font-black tracking-tight leading-none md:text-8xl">
+            <h1 className="mt-6 page-title text-6xl font-black tracking-tight leading-none md:text-8xl">
               Daily Picks
             </h1>
 
