@@ -188,8 +188,8 @@ export async function GET() {
     }
   });
 
-  // Replace the current H2H odds snapshot atomically instead of issuing
-  // hundreds of serial upserts through Supabase's single-connection pooler.
+  // Replace only leagues whose provider endpoint succeeded. A timeout in one
+  // league must not erase still-valid odds belonging to another league.
   const uniqueRows = Array.from(
     new Map(
       writes.map((row) => [
@@ -198,16 +198,28 @@ export async function GET() {
       ])
     ).values()
   );
+  const successfulSports = results
+    .filter((result) => !result.error)
+    .map((result) => result.sport);
+  const refreshMatchIds = dbMatches
+    .filter((match) =>
+      successfulSports.some((sport) =>
+        sportLeagueMatches(sport, match.league?.name || "")
+      )
+    )
+    .map((match) => match.id);
 
   let saved = 0;
   let writeError: string | null = null;
-  // Only replace the snapshot if at least one provider endpoint succeeded.
-  // This also clears stale rows from the old fuzzy matcher when no safe match remains.
-  if (results.some((result) => !result.error)) {
+  if (refreshMatchIds.length > 0) {
     try {
       await prisma.$transaction(async (tx) => {
         await tx.bookmakerOdds.deleteMany({
-          where: { source: "the-odds-api", market: "h2h" },
+          where: {
+            matchId: { in: refreshMatchIds },
+            source: "the-odds-api",
+            market: "h2h",
+          },
         });
         if (uniqueRows.length > 0) {
           const created = await tx.bookmakerOdds.createMany({
