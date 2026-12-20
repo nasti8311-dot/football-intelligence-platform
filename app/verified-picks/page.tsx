@@ -3,6 +3,7 @@ import PremiumPickCard from "@/components/picks/PremiumPickCard";
 
 import { selectBestTip } from "@/lib/select-best-tip";
 import { calculateGoalMarkets } from "@/lib/goal-markets";
+import { calculate1x2Consensus } from "@/lib/market-validation";
 
 export const dynamic = "force-dynamic";
 
@@ -108,10 +109,14 @@ export default async function VerifiedPicksPage() {
       const over25 = Number(p.over25 || goalMarkets.over25);
       const btts = Number(p.bttsYes || goalMarkets.btts);
 
+      const homeName = p.match.homeTeam?.name || p.match.homeTeamId;
+      const awayName = p.match.awayTeam?.name || p.match.awayTeamId;
+      const consensus = calculate1x2Consensus(p.match.bookmakerOdds || [], homeName, awayName);
+      const agrees = (model: number, market: number) => Math.abs(model - market) <= 18;
       const bestTip = selectBestTip({
-        homeWin: Number(p.homeWin || 0),
-        draw: Number(p.draw || 0),
-        awayWin: Number(p.awayWin || 0),
+        homeWin: consensus && agrees(Number(p.homeWin || 0), consensus.home) ? Number(p.homeWin || 0) : 0,
+        draw: consensus && agrees(Number(p.draw || 0), consensus.draw) ? Number(p.draw || 0) : 0,
+        awayWin: consensus && agrees(Number(p.awayWin || 0), consensus.away) ? Number(p.awayWin || 0) : 0,
         over25,
         btts: btts,
         over15,
@@ -131,7 +136,7 @@ export default async function VerifiedPicksPage() {
         market: bestTip.market,
         pick: bestTip.pick,
         probability: bestTip.probability,
-        confidence: oddsRows > 0 ? "Verifizierter Pick" : "KI-Prognose",
+        confidence: consensus ? "Quoten-Konsens geprüft" : "Modell-Prognose",
         valueScore: Math.round(bestTip.score || p.valueScore || 0),
         oddsRows,
         over15,
