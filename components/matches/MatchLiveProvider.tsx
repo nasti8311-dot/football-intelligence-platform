@@ -33,7 +33,7 @@ export function MatchLiveProvider({ matchId, initialStatus, initialHomeGoals, in
       } catch { /* Keep the last confirmed state visible during provider outages. */ }
     };
     void refresh();
-    const timer = window.setInterval(() => { void refresh(); }, 60000);
+    const timer = window.setInterval(() => { void refresh(); }, 90000);
     return () => { active = false; window.clearInterval(timer); };
   }, [matchId]);
   return <MatchLiveContext.Provider value={data}>{children}</MatchLiveContext.Provider>;
