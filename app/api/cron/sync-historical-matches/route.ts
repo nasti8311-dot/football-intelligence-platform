@@ -19,7 +19,13 @@ const LEAGUES = [
   "soccer_uefa_europa_conference_league",
 ];
 
-function seasonFromDate(dateValue: string) {\n  const date = new Date(dateValue);\n  const startYear = date.getUTCMonth() >= 6 ? date.getUTCFullYear() : date.getUTCFullYear() - 1;\n  return `${startYear}/${String(startYear + 1).slice(-2)}`;\n}\n\nfunction slug(value: string) {
+function seasonFromDate(dateValue: string) {
+  const date = new Date(dateValue);
+  const startYear = date.getUTCMonth() >= 6 ? date.getUTCFullYear() : date.getUTCFullYear() - 1;
+  return `${startYear}/${String(startYear + 1).slice(-2)}`;
+}
+
+function slug(value: string) {
   return value
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
