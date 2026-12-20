@@ -1,9 +1,6 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import TeamBadge from "@/components/TeamBadge";
-import { buildPredictions } from "@/lib/predictions";
-import { premiumAdjustPredictions } from "@/lib/premium-model";
-import { advancedTune } from "@/lib/advanced-tuning";
 import { analyzeNews } from "@/lib/news-intelligence";
 
 export const dynamic = "force-dynamic";
@@ -54,72 +51,26 @@ export default async function MatchDetailPage({
     );
   }
 
-  const allRows = await prisma.match.findMany({
-    take: 900,
-    orderBy: { kickoff: "asc" },
-    include: {
-      homeTeam: true,
-      awayTeam: true,
-      league: true,
-      bookmakerOdds: true,
-    },
+  const snapshot = await prisma.predictionSnapshot.findFirst({
+    where: { matchId, isCorrect: null },
+    orderBy: { createdAt: "desc" },
   });
 
-  // Optional news and calibration relations are not part of the current
-  // Prisma schema/database yet. Skip querying missing tables on every request.
-  const newsRows: any[] = [];
-  const calibrationRows: any[] = [];
-  const leagueCalibrationRows: any[] = [];
-
-  const matches = allRows.map((m) => ({
-    id: m.id,
-    kickoff: m.kickoff,
-    league: m.league?.name ?? "League",
-    home: m.homeTeam?.name || m.homeTeamId,
-    away: m.awayTeam?.name || m.awayTeamId,
-    homeGoals: m.homeGoals,
-    awayGoals: m.awayGoals,
-    odds: (m as any).bookmakerOdds || [],
-    news: m.id === matchId ? newsRows : [],
-  }));
-
-  const predictions = advancedTune(
-    premiumAdjustPredictions(buildPredictions(matches as any), calibrationRows),
-    calibrationRows,
-    leagueCalibrationRows
-  );
-
-  const p = predictions.find((x: any) => x.id === matchId);
-
-  const home = row.homeTeam?.name || row.homeTeamId;
-  const away = row.awayTeam?.name || row.awayTeamId;
-  const newsIntel = analyzeNews(newsRows);
-
-  const formRows = allRows
-    .filter((m) => m.homeGoals !== null && m.awayGoals !== null)
+  const homeForm = formRows
     .filter((m) => {
       const h = m.homeTeam?.name || m.homeTeamId;
       const a = m.awayTeam?.name || m.awayTeamId;
-      return (
-        teamKey(h) === teamKey(home) ||
-        teamKey(a) === teamKey(home) ||
-        teamKey(h) === teamKey(away) ||
-        teamKey(a) === teamKey(away)
-      );
+      return teamKey(h) === teamKey(home) || teamKey(a) === teamKey(home);
     })
-    .slice(-30);
+    .slice(0, 5);
 
-  const homeForm = formRows.filter((m) => {
-    const h = m.homeTeam?.name || m.homeTeamId;
-    const a = m.awayTeam?.name || m.awayTeamId;
-    return teamKey(h) === teamKey(home) || teamKey(a) === teamKey(home);
-  }).slice(-5);
-
-  const awayForm = formRows.filter((m) => {
-    const h = m.homeTeam?.name || m.homeTeamId;
-    const a = m.awayTeam?.name || m.awayTeamId;
-    return teamKey(h) === teamKey(away) || teamKey(a) === teamKey(away);
-  }).slice(-5);
+  const awayForm = formRows
+    .filter((m) => {
+      const h = m.homeTeam?.name || m.homeTeamId;
+      const a = m.awayTeam?.name || m.awayTeamId;
+      return teamKey(h) === teamKey(away) || teamKey(a) === teamKey(away);
+    })
+    .slice(0, 5);
 
   return (
     <main className="min-h-screen stadium-page px-4 pb-28 pt-4 text-white md:px-6">
