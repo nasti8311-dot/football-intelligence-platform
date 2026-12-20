@@ -26,6 +26,8 @@ type SportsDbPlayer = {
   strThumb?: string | null;
   strCutout?: string | null;
   strStatus?: string | null;
+  strCreativeCommons?: string | null;
+  strCreativeCommonsAttribution?: string | null;
 };
 
 function normalize(value: string) {
@@ -122,8 +124,8 @@ export async function GET(
     );
     const photos = new Map(
       (roster?.player || [])
-        .filter((player) => player.strPlayer && (player.strCutout || player.strThumb))
-        .map((player) => [normalize(player.strPlayer), player.strCutout || player.strThumb || ""])
+         .filter((player) => player.strPlayer && (player.strCutout || player.strThumb) && player.strCreativeCommons === "Yes")
+        .map((player) => [normalize(player.strPlayer), { image: player.strCutout || player.strThumb || "", attribution: player.strCreativeCommonsAttribution || "Creative Commons" }])
     );
 
     return team.squad
@@ -133,7 +135,8 @@ export async function GET(
         position: player.position || "Spieler",
         nationality: player.nationality || "",
         shirtNumber: player.shirtNumber,
-        image: photos.get(normalize(player.name)) || "",
+        image: photos.get(normalize(player.name))?.image || "",
+        attribution: photos.get(normalize(player.name))?.attribution || "",
       }))
       .filter((player) => player.image)
       .slice(0, 18);
