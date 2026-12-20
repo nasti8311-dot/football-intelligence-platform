@@ -12,8 +12,7 @@ function key(name: string) {
     .toLowerCase()
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
-    .replace(/\b(fc|cf|afc|sc|sv|club|football|de|the)\b/g, "")
-    .replace(/munchen|muenchen/g, "munich")
+    .replace(/\b(fc|cf|afc|sc|sv|club|football|the|de|la|rc)\b/g, " ")
     .replace(/internazionale/g, "inter")
     .replace(/athletic club/g, "athletic bilbao")
     .replace(/real sociedad de futbol/g, "real sociedad")
@@ -22,58 +21,25 @@ function key(name: string) {
     .replace(/rc celta de vigo/g, "celta vigo")
     .replace(/deportivo alaves/g, "alaves")
     .replace(/real betis balompie/g, "real betis")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+    .replace(/\s+/g, " ");
 }
 
-function tokens(name: string) {
-  return key(name).split("-").filter(Boolean);
-}
-
-function similarity(a: string, b: string) {
-  const ta = new Set(tokens(a));
-  const tb = new Set(tokens(b));
-
-  if (!ta.size || !tb.size) return 0;
-
-  let overlap = 0;
-
-  for (const t of ta) {
-    if (tb.has(t)) overlap++;
-  }
-
-  return overlap / Math.max(ta.size, tb.size);
+function sportLeagueMatches(sport: string, leagueName: string) {
+  const league = String(leagueName || "").toLowerCase();
+  const expected: Record<string, string[]> = {
+    soccer_epl: ["premier league"],
+    soccer_spain_la_liga: ["primera division", "la liga"],
+    soccer_italy_serie_a: ["serie a"],
+    soccer_germany_bundesliga: ["bundesliga"],
+    soccer_uefa_champs_league: ["champions league"],
+  };
+  return (expected[sport] || []).some((name) => league.includes(name));
 }
 
 function implied(price: number) {
   return price > 0 ? 1 / price : 0;
-}
-
-function matchScore(dbMatch: any, game: any) {
-  const dbHome = dbMatch.homeTeam?.name || dbMatch.homeTeamId;
-  const dbAway = dbMatch.awayTeam?.name || dbMatch.awayTeamId;
-
-  const direct =
-    key(dbHome) === key(game.home_team) &&
-    key(dbAway) === key(game.away_team);
-
-  const swapped =
-    key(dbHome) === key(game.away_team) &&
-    key(dbAway) === key(game.home_team);
-
-  const homeSim = similarity(dbHome, game.home_team);
-  const awaySim = similarity(dbAway, game.away_team);
-
-  const swappedHomeSim = similarity(dbHome, game.away_team);
-  const swappedAwaySim = similarity(dbAway, game.home_team);
-
-  const normalScore =
-    direct ? 1 : (homeSim + awaySim) / 2;
-
-  const swappedScore =
-    swapped ? 1 : (swappedHomeSim + swappedAwaySim) / 2;
-
-  return Math.max(normalScore, swappedScore);
 }
 
 async function syncSport(sport: string, dbMatches: any[]) {
@@ -105,6 +71,7 @@ async function syncSport(sport: string, dbMatches: any[]) {
 
   let matched = 0;
   let saved = 0;
+  const usedMatchIds = new Set<string>();
 
   const debug: any[] = [];
   const pendingRows: any[] = [];
@@ -119,13 +86,15 @@ async function syncSport(sport: string, dbMatches: any[]) {
 
         return {
           match: m,
-          score: matchScore(m, game),
+          exactTeams:
+            key(m.homeTeam?.name || m.homeTeamId) === key(game.home_team) &&
+            key(m.awayTeam?.name || m.awayTeamId) === key(game.away_team),
+          correctLeague: sportLeagueMatches(sport, m.league?.name || ""),
           hours,
         };
       })
-      .filter((c) => c.hours <= 72)
+      .filter((c) => c.hours <= 12 && c.exactTeams && c.correctLeague && !usedMatchIds.has(c.match.id))
       .sort((a, b) => {
-        if (b.score !== a.score) return b.score - a.score;
         return a.hours - b.hours;
       });
 
@@ -138,17 +107,17 @@ async function syncSport(sport: string, dbMatches: any[]) {
         oddsAway: game.away_team,
         commence: game.commence_time,
         matched: Boolean(best && best.score >= 0.55),
-        bestScore: best?.score ?? 0,
+        exactTeamAndLeagueMatch: Boolean(best),
         bestHours: best?.hours ?? null,
         dbHome: best?.match?.homeTeam?.name,
         dbAway: best?.match?.awayTeam?.name,
       });
     }
 
-    if (!best || best.score < 0.55) continue;
+    if (!best) continue;
 
     const match = best.match;
-
+    usedMatchIds.add(match.id);
     matched++;
 
     for (const bm of game.bookmakers || []) {
@@ -229,23 +198,25 @@ export async function GET() {
       ])
     ).values()
   );
-  const affectedMatchIds = [...new Set(uniqueRows.map((row) => row.matchId))];
 
   let saved = 0;
   let writeError: string | null = null;
-  if (uniqueRows.length > 0) {
+  // Only replace the snapshot if at least one provider endpoint succeeded.
+  // This also clears stale rows from the old fuzzy matcher when no safe match remains.
+  if (results.some((result) => !result.error)) {
     try {
-      const [, created] = await prisma.$transaction([
-        prisma.bookmakerOdds.deleteMany({
-          where: {
-            matchId: { in: affectedMatchIds },
-            source: "the-odds-api",
-            market: "h2h",
-          },
-        }),
-        prisma.bookmakerOdds.createMany({ data: uniqueRows, skipDuplicates: true }),
-      ]);
-      saved = created.count;
+      await prisma.$transaction(async (tx) => {
+        await tx.bookmakerOdds.deleteMany({
+          where: { source: "the-odds-api", market: "h2h" },
+        });
+        if (uniqueRows.length > 0) {
+          const created = await tx.bookmakerOdds.createMany({
+            data: uniqueRows,
+            skipDuplicates: true,
+          });
+          saved = created.count;
+        }
+      });
     } catch (error: any) {
       writeError = error?.message || "Database write failed";
     }

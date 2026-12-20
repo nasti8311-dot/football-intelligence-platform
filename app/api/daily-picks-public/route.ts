@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 
 import { selectBestTip } from "@/lib/select-best-tip";
 import { calculateGoalMarkets } from "@/lib/goal-markets";
+import { calculate1x2Consensus } from "@/lib/market-validation";
 
 export const dynamic = "force-dynamic";
 
@@ -73,6 +74,23 @@ export async function GET() {
     take: 250,
   });
 
+  const teamIds = [...new Set(rows.flatMap((row) => [row.match.homeTeamId, row.match.awayTeamId]))];
+  const historyRows = teamIds.length ? await prisma.match.findMany({
+    where: {
+      status: "FINISHED",
+      kickoff: { lt: now },
+      homeGoals: { not: null },
+      awayGoals: { not: null },
+      OR: [{ homeTeamId: { in: teamIds } }, { awayTeamId: { in: teamIds } }],
+    },
+    select: { homeTeamId: true, awayTeamId: true },
+  }) : [];
+  const historyCounts = new Map<string, number>();
+  for (const history of historyRows) {
+    historyCounts.set(history.homeTeamId, (historyCounts.get(history.homeTeamId) || 0) + 1);
+    historyCounts.set(history.awayTeamId, (historyCounts.get(history.awayTeamId) || 0) + 1);
+  }
+
   const ranked = rows
     .map((p) => {
       const oddsRows =
@@ -88,10 +106,29 @@ export async function GET() {
       const over25 = Number(p.over25 || goalMarkets.over25);
       const btts = Number(p.bttsYes || goalMarkets.btts);
 
-      const bestTip = selectBestTip({
-        homeWin: Number(p.homeWin || 0),
+      const homeName = p.match.homeTeam?.name || p.match.homeTeamId;
+      const awayName = p.match.awayTeam?.name || p.match.awayTeamId;
+      const consensus = calculate1x2Consensus(
+        p.match.bookmakerOdds || [],
+        homeName,
+        awayName,
+      );
+      const model1x2 = {
+        home: Number(p.homeWin || 0),
         draw: Number(p.draw || 0),
-        awayWin: Number(p.awayWin || 0),
+        away: Number(p.awayWin || 0),
+      };
+      const agrees = (model: number, market: number) => Math.abs(model - market) <= 18;
+      const hasHistory = (historyCounts.get(p.match.homeTeamId) || 0) >= 5 && (historyCounts.get(p.match.awayTeamId) || 0) >= 5;
+      const modelMismatch = !hasHistory || (consensus
+        ? !agrees(model1x2.home, consensus.home) || !agrees(model1x2.draw, consensus.draw) || !agrees(model1x2.away, consensus.away)
+        : oddsRows > 0);
+      // If the match-result model materially conflicts with market consensus,
+      // suppress the entire match rather than falling back to another market.
+      const bestTip = selectBestTip({
+        homeWin: consensus && agrees(model1x2.home, consensus.home) ? model1x2.home : 0,
+        draw: consensus && agrees(model1x2.draw, consensus.draw) ? model1x2.draw : 0,
+        awayWin: consensus && agrees(model1x2.away, consensus.away) ? model1x2.away : 0,
         over25,
         btts: btts,
         over15,
@@ -106,7 +143,9 @@ export async function GET() {
         market: bestTip.market,
         pick: bestTip.pick,
         probability: bestTip.probability,
-        confidence: oddsRows > 0 ? "Verifizierter Pick" : "KI-Prognose",
+        confidence: consensus ? "Quoten-Konsens geprüft" : "Modell-Prognose",
+        oddsConsensus: consensus ? { home: Number(consensus.home.toFixed(1)), draw: Number(consensus.draw.toFixed(1)), away: Number(consensus.away.toFixed(1)), bookmakers: consensus.bookmakers } : null,
+        modelMismatch,
         valueScore: Math.round(bestTip.score || p.valueScore || 0),
         oddsRows,
         over15,
@@ -116,7 +155,7 @@ export async function GET() {
         qualityScore: Number(bestTip.score || bestTip.probability || 0) + oddsRows,
       };
     })
-    .filter((p) => p.probability >= 45)
+    .filter((p) => p.probability >= 45 && !p.modelMismatch)
     .sort((a, b) => (b.qualityScore + b.probability) - (a.qualityScore + a.probability));
 
   const withOdds = ranked.filter((p) => p.oddsRows > 0);
