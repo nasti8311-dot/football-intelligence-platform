@@ -23,7 +23,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ mat
 
   const match = await prisma.match.findUnique({
     where: { id: matchId },
-    select: { source: true, sourceId: true, status: true, homeTeam: { select: { name: true } }, awayTeam: { select: { name: true } } },
+    select: { source: true, sourceId: true, status: true, homeGoals: true, awayGoals: true, homeTeam: { select: { name: true } }, awayTeam: { select: { name: true } } },
   });
   if (!match || match.source !== "football-data-api" || !match.sourceId) {
     return NextResponse.json({ ok: true, available: false, reason: "Für dieses Spiel gibt es beim verbundenen Anbieter keine Live-Aufstellungsdaten." });
@@ -95,7 +95,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ mat
       source: "football-data.org",
       status: providerStatus,
       minute: data.minute != null ? Number(data.minute) : null,
-      score: { home: fullTime?.home ?? null, away: fullTime?.away ?? null, halfTimeHome: halfTime?.home ?? null, halfTimeAway: halfTime?.away ?? null },
+      score: { home: fullTime?.home ?? match.homeGoals, away: fullTime?.away ?? match.awayGoals, halfTimeHome: halfTime?.home ?? null, halfTimeAway: halfTime?.away ?? null },
       teams: [
         { name: home.name || match.homeTeam?.name || "Heim", coach: home.coach?.name || null, lineup: home.lineup || [], bench: home.bench || [] },
         { name: away.name || match.awayTeam?.name || "Auswärts", coach: away.coach?.name || null, lineup: away.lineup || [], bench: away.bench || [] },
