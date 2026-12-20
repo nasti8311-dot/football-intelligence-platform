@@ -67,6 +67,13 @@ function findSportsDbTeam(teams: SportsDbTeam[], providerName: string) {
   });
 }
 
+async function searchSportsDbTeam(providerName: string) {
+  const url = new URL("https://www.thesportsdb.com/api/v1/json/123/searchteams.php");
+  url.searchParams.set("t", providerName);
+  const data = await getJson<{ teams?: SportsDbTeam[] }>(url.toString());
+  return findSportsDbTeam(data?.teams || [], providerName);
+}
+
 export async function GET(
   _request: Request,
   { params }: { params: Promise<{ matchId: string }> }
@@ -116,7 +123,9 @@ export async function GET(
 
   const resolvePlayers = async (team?: ProviderTeam | null) => {
     if (!team?.name || !team.squad?.length) return [];
-    const sportsDbTeam = findSportsDbTeam(sportsDbTeams, team.name);
+    const sportsDbTeam =
+      findSportsDbTeam(sportsDbTeams, team.name) ||
+      await searchSportsDbTeam(team.name);
     if (!sportsDbTeam) return [];
 
     const roster = await getJson<{ player?: SportsDbPlayer[] }>(
