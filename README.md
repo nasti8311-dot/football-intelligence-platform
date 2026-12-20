@@ -47,3 +47,21 @@ Die tägliche Prognosepipeline verwendet `historical-form-poisson-v1`:
 ```bash
 npm run test:model
 ```
+
+
+## Deployment-Konfiguration (Vercel)
+
+Für den produktiven Betrieb müssen im Vercel-Projekt folgende Environment Variables gesetzt sein:
+
+- `DATABASE_URL`: PostgreSQL-Verbindungszeichenfolge
+- `ODDS_API_KEY`: Zugriff auf Fixtures, Ergebnisse und Quoten der The Odds API
+- `CRON_SECRET`: langer zufälliger geheimer Wert für geschützte Cron-Endpunkte
+- `FOOTBALL_DATA_API_KEY`: optionaler zusätzlicher Fixture-Provider für den Football-Data-Sync
+
+Vercel muss denselben `CRON_SECRET` als Projekt-Environment-Variable verwenden, damit Cron-Aufrufe den Header `Authorization: Bearer <CRON_SECRET>` senden können. Ohne diesen Wert antworten geschützte Cron-Endpunkte in Production mit HTTP 503.
+
+## Historische Daten vor dem ersten Prognoselauf
+
+Die tägliche Ergebnis-Synchronisation allein liefert keine vollständige Saisonhistorie. Vor dem ersten belastbaren Prognoselauf sollten historische CSV-Spiele über `/admin/import` importiert werden. Die neue Pipeline benötigt mindestens fünf frühere Spiele pro beteiligtem Team und mindestens 20 frühere Ligaspiele als Basisrate. Andernfalls wird das Spiel bewusst übersprungen.
+
+Die Wahrscheinlichkeiten bleiben bis zu einem zeitlich getrennten Backtest und einer Kalibrierung ausdrücklich unkalibrierte Modellschätzungen.
