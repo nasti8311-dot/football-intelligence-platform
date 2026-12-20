@@ -14,8 +14,8 @@ function slug(s: string) {
 }
 
 function seasonFromDate(date: Date) {
-  const y = date.getUTCFullYear();
-  return `${y-1}/${y}`;
+  const startYear = date.getUTCMonth() >= 6 ? date.getUTCFullYear() : date.getUTCFullYear() - 1;
+  return `${startYear}/${String(startYear + 1).slice(-2)}`;
 }
 
 export async function GET() {
@@ -172,8 +172,8 @@ export async function GET() {
             'SCHEDULED',
             '${homeId}',
             '${awayId}',
-            0,
-            0,
+            NULL,
+            NULL,
             'odds-api-events',
             '${e.id}',
             NOW(),
