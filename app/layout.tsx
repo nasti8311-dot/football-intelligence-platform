@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import Navbar from "@/components/layout/Navbar";
-import PremiumFooter from "@/components/layout/PremiumFooter";
 import Footer from "@/components/layout/Footer";
 
 export const metadata: Metadata = {
@@ -17,9 +16,9 @@ export default function RootLayout({
   return (
     <html lang="de">
       <body className="bg-neutral-950 text-white antialiased">
+        <Navbar />
         {children}
-        <Footer />
-<PremiumFooter /></body>
+        <Footer /></body>
     </html>
   );
 }

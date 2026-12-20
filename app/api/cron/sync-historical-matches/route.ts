@@ -1,3 +1,4 @@
+import { authorizeCron } from "@/lib/cron-auth";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
@@ -17,6 +18,12 @@ const LEAGUES = [
   "soccer_uefa_europa_league",
   "soccer_uefa_europa_conference_league",
 ];
+
+function seasonFromDate(dateValue: string) {
+  const date = new Date(dateValue);
+  const startYear = date.getUTCMonth() >= 6 ? date.getUTCFullYear() : date.getUTCFullYear() - 1;
+  return `${startYear}/${String(startYear + 1).slice(-2)}`;
+}
 
 function slug(value: string) {
   return value
@@ -81,7 +88,9 @@ async function upsertLeague(key: string) {
   });
 }
 
-export async function GET() {
+export async function GET(request: Request) {
+  const unauthorized = authorizeCron(request);
+  if (unauthorized) return unauthorized;
   const apiKey = process.env.ODDS_API_KEY;
 
   if (!apiKey) {
@@ -140,7 +149,7 @@ export async function GET() {
           },
           update: {
             leagueId: league.id,
-            season: "2025/26",
+            season: seasonFromDate(event.commence_time),
             kickoff: event.commence_time ? new Date(event.commence_time) : null,
             status: "FINISHED",
             homeTeamId: homeTeam.id,

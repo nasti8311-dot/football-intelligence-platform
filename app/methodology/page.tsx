@@ -7,15 +7,15 @@ const items = [
   },
   {
     title: "2. Modell",
-    text: "Das Modell bewertet Teams über Stärke, Form, Tore, Gegentore und Marktinformationen.",
+    text: "Die aktuelle Prognosepipeline nutzt historische Heim- und Auswärts-Tor- sowie Gegentorwerte, eine gegnerbereinigte Ligabasis und eine normalisierte Poisson-Scorematrix. Quoten werden separat als Marktvergleich geführt.",
   },
   {
     title: "3. Auswahl",
-    text: "Es werden nicht alle Spiele angezeigt. Nur Picks mit ausreichender Qualität schaffen es in die Daily Picks.",
+    text: "Es werden nur Spiele mit mindestens fünf vorherigen Partien je Team und ausreichender Ligahistorie prognostiziert. Bei dünner Datenlage wird bewusst kein Pick erzeugt.",
   },
   {
     title: "4. Kontrolle",
-    text: "Jede Prognose wird nach dem Spiel ausgewertet. So entsteht eine echte Performance-Historie.",
+    text: "Jede gespeicherte Prognose wird nach dem Spiel ausgewertet. Die Wahrscheinlichkeiten sind bis zur unabhängigen zeitlichen Validierung und Kalibrierung als unkalibrierte Modellschätzungen zu verstehen.",
   },
 ];
 

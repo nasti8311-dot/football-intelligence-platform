@@ -1,3 +1,4 @@
+import { authorizeCron } from "@/lib/cron-auth";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { FOOTBALL_DATA_COMPETITIONS } from "@/lib/competitions";
@@ -5,7 +6,7 @@ import { FOOTBALL_DATA_COMPETITIONS } from "@/lib/competitions";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-const competitions = ["BL1"];
+const competitions = FOOTBALL_DATA_COMPETITIONS;
 
 function slug(s: string) {
   return String(s || "")
@@ -34,6 +35,12 @@ async function upsertTeam(name: string) {
       xgAgainst: 0,
     },
   });
+}
+
+function seasonLabel(dateValue: string) {
+  const date = new Date(dateValue);
+  const startYear = date.getUTCMonth() >= 6 ? date.getUTCFullYear() : date.getUTCFullYear() - 1;
+  return `${startYear}/${String(startYear + 1).slice(-2)}`;
 }
 
 async function syncCompetition(code: string) {
@@ -101,7 +108,7 @@ async function syncCompetition(code: string) {
       },
       create: {
         leagueId: league.id,
-        season: "2026/27",
+        season: seasonLabel(m.utcDate),
         kickoff: new Date(m.utcDate),
         status: "SCHEDULED",
         homeTeamId: homeTeam.id,
@@ -119,7 +126,9 @@ async function syncCompetition(code: string) {
   return { code, imported };
 }
 
-export async function GET() {
+export async function GET(request: Request) {
+  const unauthorized = authorizeCron(request);
+  if (unauthorized) return unauthorized;
   const results = [];
 
   for (const code of competitions) {
