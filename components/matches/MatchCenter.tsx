@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import VerifiedLineups from "@/components/matches/VerifiedLineups";
+import { useMatchLiveData } from "@/components/matches/MatchLiveProvider";
 
 type Stat = { homeShots?: number | null; awayShots?: number | null; homeShotsOnTarget?: number | null; awayShotsOnTarget?: number | null; homeCorners?: number | null; awayCorners?: number | null; homeYellowCards?: number | null; awayYellowCards?: number | null; homeRedCards?: number | null; awayRedCards?: number | null; halfTimeHomeGoals?: number | null; halfTimeAwayGoals?: number | null; homeXgProxy?: number | null; awayXgProxy?: number | null };
 type MatchEvent = { id: string; team: string; player: string | null; eventType: string; minute: number; outcome: string | null };
@@ -11,7 +12,9 @@ type Tab = typeof tabs[number];
 
 export default function MatchCenter({ matchId, home, away, status, stats, events }: { matchId: string; home: string; away: string; status: string; stats: Stat | null; events: MatchEvent[] }) {
   const [active, setActive] = useState<Tab>("Übersicht");
-  const orderedEvents = useMemo(() => [...events].sort((a,b) => a.minute-b.minute), [events]);
+  const liveData = useMatchLiveData();
+  const currentEvents = liveData?.loaded ? (liveData.events || []).map((event, index) => ({ id: `${event.minute}-${event.type}-${index}`, team: event.team, player: event.player, eventType: event.type, minute: event.minute, outcome: event.detail || null })) : events;
+  const orderedEvents = useMemo(() => [...currentEvents].sort((a,b) => a.minute-b.minute), [currentEvents]);
   const live = status === "LIVE";
   const finished = status === "FINISHED";
   const rows = [
@@ -37,7 +40,7 @@ export default function MatchCenter({ matchId, home, away, status, stats, events
       {active === "Übersicht" && <div className="grid gap-4 md:grid-cols-3">
         <div className="rounded-2xl bg-slate-950/60 p-5"><p className="text-xs text-slate-500">Spielstatus</p><p className="mt-2 text-xl font-black text-white">{live ? "Läuft gerade" : finished ? "Endstand" : "Anstoß ausstehend"}</p></div>
         <div className="rounded-2xl bg-slate-950/60 p-5"><p className="text-xs text-slate-500">Halbzeit</p><p className="mt-2 text-xl font-black text-white">{stats?.halfTimeHomeGoals != null && stats?.halfTimeAwayGoals != null ? `${stats.halfTimeHomeGoals} : ${stats.halfTimeAwayGoals}` : "Noch keine Daten"}</p></div>
-        <div className="rounded-2xl bg-slate-950/60 p-5"><p className="text-xs text-slate-500">Erfasste Ereignisse</p><p className="mt-2 text-xl font-black text-lime-300">{events.length}</p></div>
+        <div className="rounded-2xl bg-slate-950/60 p-5"><p className="text-xs text-slate-500">Erfasste Ereignisse</p><p className="mt-2 text-xl font-black text-lime-300">{currentEvents.length}</p></div>
         <p className="text-sm text-slate-400 md:col-span-3">Spielinformationen und Statistiken werden angezeigt, sobald verifizierte Daten vom Datenanbieter vorliegen.</p>
       </div>}
       {active === "Tore & Ereignisse" && <div className="space-y-3">
