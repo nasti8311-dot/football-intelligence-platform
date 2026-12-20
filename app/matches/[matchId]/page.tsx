@@ -91,12 +91,15 @@ export default async function MatchDetailPage({
 
   // Hold back 1X2 model picks when they materially conflict with independent odds.
   const consensus = calculate1x2Consensus(row.bookmakerOdds || [], home, away);
+  const homeHistoryCount = formRows.filter((m) => m.homeTeamId === row.homeTeamId || m.awayTeamId === row.homeTeamId).length;
+  const awayHistoryCount = formRows.filter((m) => m.homeTeamId === row.awayTeamId || m.awayTeamId === row.awayTeamId).length;
   const snapshotMismatch = Boolean(snapshot && (
-    consensus
+    homeHistoryCount < 5 || awayHistoryCount < 5
+    || (consensus
       ? Math.abs(snapshot.homeWin - consensus.home) > 18
         || Math.abs(snapshot.draw - consensus.draw) > 18
         || Math.abs(snapshot.awayWin - consensus.away) > 18
-      : row.bookmakerOdds.length > 0
+      : row.bookmakerOdds.length > 0)
   ));
 
   // Match details reuse the exact stored prediction shown in Daily Picks only if validated.
