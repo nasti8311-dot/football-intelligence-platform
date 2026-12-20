@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
+import TeamBadge from "@/components/TeamBadge";
 
 export const dynamic = "force-dynamic";
 
@@ -66,8 +67,11 @@ export default async function HomePage() {
         (p.match.odds?.length || 0);
 
       return {
-        id: p.id,
-        match: `${p.match.homeTeam?.name} vs ${p.match.awayTeam?.name}`,
+        id: p.matchId,
+        home: p.match.homeTeam?.name || p.match.homeTeamId,
+        away: p.match.awayTeam?.name || p.match.awayTeamId,
+        homeTeamId: p.match.homeTeamId,
+        awayTeamId: p.match.awayTeamId,
         market: p.market,
         pick: p.pick,
         probability: Number(p.probability || 0),
@@ -167,16 +171,24 @@ export default async function HomePage() {
 
           <div className="grid gap-4 md:grid-cols-3">
             {previewPicks.map((p) => (
-              <div key={p.id} className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-6">
+              <Link key={p.id} href={`/matches/${encodeURIComponent(p.id)}`} className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-6 transition hover:border-emerald-400/40 hover:bg-white/[0.07]">
                 <p className="text-xs font-black uppercase tracking-[0.2em] text-emerald-400">
                   {p.market}
                 </p>
-                <h3 className="mt-3 text-xl font-black">{p.match}</h3>
+                <div className="mt-4 flex items-center gap-3">
+                  <TeamBadge team={p.home} teamId={p.homeTeamId} size={36} />
+                  <div className="min-w-0 flex-1">
+                    <h3 className="font-black">{p.home}</h3>
+                    <h3 className="font-black">{p.away}</h3>
+                  </div>
+                  <TeamBadge team={p.away} teamId={p.awayTeamId} size={36} />
+                </div>
                 <p className="mt-4 text-3xl font-black">{p.pick}</p>
                 <p className="mt-2 text-sm text-neutral-400">
                   Chance: {Math.round(p.probability)}%
                 </p>
-              </div>
+                <p className="mt-4 text-xs font-bold text-emerald-300">Spielanalyse öffnen →</p>
+              </Link>
             ))}
           </div>
         </section>
