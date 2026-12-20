@@ -72,8 +72,7 @@ export default async function ModelQualityPage() {
             Modellqualität
           </h1>
           <p className="mt-4 max-w-2xl text-sm leading-6 text-neutral-400">
-            Echte Auswertung aus gespeicherten Prediction-Snapshots: Accuracy,
-            Marktqualität und geglättete Calibration statt Fake-Confidence.
+            Explorative Auswertung gespeicherter Prediction-Snapshots. Die Historie enthält ältere Modellversionen; die angezeigten Werte sind kein unabhängiger Genauigkeitsnachweis für das neue Modell.
           </p>
 
           <div className="mt-6 flex flex-wrap gap-3">
