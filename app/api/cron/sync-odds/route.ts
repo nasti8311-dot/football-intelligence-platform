@@ -201,15 +201,22 @@ export async function GET() {
 
   let saved = 0;
   let writeError: string | null = null;
-  if (uniqueRows.length > 0) {
+  // Only replace the snapshot if at least one provider endpoint succeeded.
+  // This also clears stale rows from the old fuzzy matcher when no safe match remains.
+  if (results.some((result) => !result.error)) {
     try {
-      const [, created] = await prisma.$transaction([
-        prisma.bookmakerOdds.deleteMany({
+      await prisma.$transaction(async (tx) => {
+        await tx.bookmakerOdds.deleteMany({
           where: { source: "the-odds-api", market: "h2h" },
-        }),
-        prisma.bookmakerOdds.createMany({ data: uniqueRows, skipDuplicates: true }),
-      ]);
-      saved = created.count;
+        });
+        if (uniqueRows.length > 0) {
+          const created = await tx.bookmakerOdds.createMany({
+            data: uniqueRows,
+            skipDuplicates: true,
+          });
+          saved = created.count;
+        }
+      });
     } catch (error: any) {
       writeError = error?.message || "Database write failed";
     }
