@@ -65,23 +65,11 @@ export default async function MatchDetailPage({
     },
   });
 
-  const newsRows = (await prisma.$queryRawUnsafe(
-    `SELECT * FROM "MatchNews"
-     WHERE "matchId" = $1
-     ORDER BY "publishedAt" DESC NULLS LAST
-     LIMIT 8`,
-    matchId
-  ).catch(() => [])) as any[];
-
-  const calibrationRows = (await prisma.$queryRawUnsafe(`
-    SELECT "market","sampleSize","accuracy","roi"
-    FROM "ModelCalibration"
-  `).catch(() => [])) as any[];
-
-  const leagueCalibrationRows = (await prisma.$queryRawUnsafe(`
-    SELECT "league","sampleSize","accuracy","roi"
-    FROM "LeagueCalibration"
-  `).catch(() => [])) as any[];
+  // Optional news and calibration relations are not part of the current
+  // Prisma schema/database yet. Skip querying missing tables on every request.
+  const newsRows: any[] = [];
+  const calibrationRows: any[] = [];
+  const leagueCalibrationRows: any[] = [];
 
   const matches = allRows.map((m) => ({
     id: m.id,
