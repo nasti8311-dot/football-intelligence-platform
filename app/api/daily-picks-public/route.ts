@@ -102,8 +102,11 @@ export async function GET() {
         away: Number(p.awayWin || 0),
       };
       const agrees = (model: number, market: number) => Math.abs(model - market) <= 18;
-      // Do not publish a 1X2 recommendation unless independent bookmaker
-      // consensus exists and the stored model is within 18 percentage points.
+      const modelMismatch = consensus
+        ? !agrees(model1x2.home, consensus.home) || !agrees(model1x2.draw, consensus.draw) || !agrees(model1x2.away, consensus.away)
+        : oddsRows > 0;
+      // If the match-result model materially conflicts with market consensus,
+      // suppress the entire match rather than falling back to another market.
       const bestTip = selectBestTip({
         homeWin: consensus && agrees(model1x2.home, consensus.home) ? model1x2.home : 0,
         draw: consensus && agrees(model1x2.draw, consensus.draw) ? model1x2.draw : 0,
@@ -124,6 +127,7 @@ export async function GET() {
         probability: bestTip.probability,
         confidence: consensus ? "Quoten-Konsens geprüft" : "Modell-Prognose",
         oddsConsensus: consensus ? { home: Number(consensus.home.toFixed(1)), draw: Number(consensus.draw.toFixed(1)), away: Number(consensus.away.toFixed(1)), bookmakers: consensus.bookmakers } : null,
+        modelMismatch,
         valueScore: Math.round(bestTip.score || p.valueScore || 0),
         oddsRows,
         over15,
@@ -133,7 +137,7 @@ export async function GET() {
         qualityScore: Number(bestTip.score || bestTip.probability || 0) + oddsRows,
       };
     })
-    .filter((p) => p.probability >= 45)
+    .filter((p) => p.probability >= 45 && !p.modelMismatch)
     .sort((a, b) => (b.qualityScore + b.probability) - (a.qualityScore + a.probability));
 
   const withOdds = ranked.filter((p) => p.oddsRows > 0);
