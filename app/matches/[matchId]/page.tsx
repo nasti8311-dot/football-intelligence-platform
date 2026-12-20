@@ -43,7 +43,7 @@ export default async function MatchDetailPage({
         <div className="mx-auto max-w-4xl">
           <section className="glass-card rounded-[2rem] p-8">
             <h1 className="text-3xl font-black">Spiel nicht gefunden</h1>
-            <Link href="/" className="mt-5 inline-block text-cyan-300">
+            <Link href="/" className="mt-5 inline-block text-lime-300">
               Back to picks
             </Link>
           </section>
@@ -117,7 +117,7 @@ export default async function MatchDetailPage({
     <main className="min-h-screen stadium-page px-4 pb-28 pt-4 text-white md:px-6">
       <div className="mx-auto max-w-6xl space-y-6">
         <section className="glass-card glow rounded-[2rem] p-6 md:p-10">
-          <Link href="/" className="text-sm font-bold text-cyan-300">
+          <Link href="/" className="text-sm font-bold text-lime-300">
             ← Zurück zu den Tagespicks
           </Link>
 
@@ -128,7 +128,7 @@ export default async function MatchDetailPage({
             </div>
 
             <div className="text-center">
-              <p className="text-xs uppercase tracking-[0.3em] text-cyan-300">
+              <p className="text-xs uppercase tracking-[0.3em] text-lime-300">
                 {row.league?.name || "Match"}
               </p>
               <p className="mt-3 text-5xl font-black text-white">VS</p>
@@ -159,7 +159,7 @@ export default async function MatchDetailPage({
 
         {p && (
           <section className="glass-card rounded-[2rem] p-6">
-            <p className="text-xs uppercase tracking-[0.25em] text-cyan-300">
+            <p className="text-xs uppercase tracking-[0.25em] text-lime-300">
               KI-Spielanalyse
             </p>
             <h2 className="mt-2 text-3xl font-black">
@@ -178,7 +178,7 @@ export default async function MatchDetailPage({
               ))}
 
               {newsIntel.tags.map((t: string) => (
-                <span key={t} className="rounded-full bg-emerald-400/10 px-3 py-2 text-xs font-bold text-emerald-300">
+                <span key={t} className="rounded-full bg-lime-300/10 px-3 py-2 text-xs font-bold text-lime-300">
                   {t}
                 </span>
               ))}
@@ -213,7 +213,7 @@ export default async function MatchDetailPage({
                   className="rounded-2xl bg-slate-950/60 p-4 hover:bg-slate-900"
                 >
                   <p className="font-black text-white">{n.title}</p>
-                  <p className="mt-1 text-xs text-cyan-300">{n.source || "News"}</p>
+                  <p className="mt-1 text-xs text-lime-300">{n.source || "News"}</p>
                   {n.description && (
                     <p className="mt-2 text-sm text-slate-400">{n.description}</p>
                   )}
@@ -231,7 +231,7 @@ function Metric({ label, value }: { label: string; value: string }) {
   return (
     <div className="glass-card rounded-3xl p-5">
       <p className="text-xs uppercase tracking-[0.2em] text-slate-500">{label}</p>
-      <p className="mt-2 text-2xl font-black text-cyan-300">{value}</p>
+      <p className="mt-2 text-2xl font-black text-lime-300">{value}</p>
     </div>
   );
 }
@@ -261,7 +261,7 @@ function FormPanel({ title, rows, team }: { title: string; rows: any[]; team: st
                 </div>
 
                 <div className="text-right">
-                  <p className="text-xl font-black text-cyan-300">{m.homeGoals}:{m.awayGoals}</p>
+                  <p className="text-xl font-black text-lime-300">{m.homeGoals}:{m.awayGoals}</p>
                   <p className="text-xs text-slate-400">{result}</p>
                 </div>
               </div>
