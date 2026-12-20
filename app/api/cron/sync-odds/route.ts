@@ -106,7 +106,7 @@ async function syncSport(sport: string, dbMatches: any[]) {
         oddsHome: game.home_team,
         oddsAway: game.away_team,
         commence: game.commence_time,
-        matched: Boolean(best && best.score >= 0.55),
+        matched: Boolean(best),
         exactTeamAndLeagueMatch: Boolean(best),
         bestHours: best?.hours ?? null,
         dbHome: best?.match?.homeTeam?.name,
