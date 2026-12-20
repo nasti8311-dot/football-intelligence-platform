@@ -152,7 +152,7 @@ export async function GET(request: Request) {
         homeXg: estimate.homeXg,
         awayXg: estimate.awayXg,
         confidence,
-        valueScore: Math.round(bestTip.score),
+        valueScore: Math.max(0, Math.min(100, Math.round(bestTip.score))),
       };
 
       const existing = await prisma.predictionSnapshot.findFirst({
