@@ -99,7 +99,7 @@ export async function GET() {
       });
 
       return {
-        id: p.id,
+        id: p.matchId,
         match: `${p.match.homeTeam?.name} vs ${p.match.awayTeam?.name}`,
         league: p.match.league?.name || "Unknown",
         kickoff: p.match.kickoff,
