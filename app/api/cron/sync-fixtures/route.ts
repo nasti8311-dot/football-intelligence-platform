@@ -5,7 +5,7 @@ import { FOOTBALL_DATA_COMPETITIONS } from "@/lib/competitions";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-const competitions = ["BL1"];
+const competitions = FOOTBALL_DATA_COMPETITIONS;
 
 function slug(s: string) {
   return String(s || "")
@@ -36,7 +36,7 @@ async function upsertTeam(name: string) {
   });
 }
 
-async function syncCompetition(code: string) {
+function seasonLabel(dateValue: string) {\n  const date = new Date(dateValue);\n  const startYear = date.getUTCMonth() >= 6 ? date.getUTCFullYear() : date.getUTCFullYear() - 1;\n  return `${startYear}/${String(startYear + 1).slice(-2)}`;\n}\n\nasync function syncCompetition(code: string) {
   const apiKey = process.env.FOOTBALL_DATA_API_KEY;
 
   if (!apiKey) {
@@ -101,7 +101,7 @@ async function syncCompetition(code: string) {
       },
       create: {
         leagueId: league.id,
-        season: "2026/27",
+        season: seasonLabel(m.utcDate),
         kickoff: new Date(m.utcDate),
         status: "SCHEDULED",
         homeTeamId: homeTeam.id,
