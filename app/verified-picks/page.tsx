@@ -1,8 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import PremiumPickCard from "@/components/picks/PremiumPickCard";
 
-import { selectBestTip } from "@/lib/select-best-tip";
-import { calculateGoalMarkets } from "@/lib/goal-markets";
 
 export const dynamic = "force-dynamic";
 
@@ -68,10 +66,13 @@ function scorePick(p: any) {
 export default async function VerifiedPicksPage() {
   const now = new Date();
   const end = new Date(now.getTime() + 1000 * 60 * 60 * 24 * 2);
+  const dayStart = new Date(now);
+  dayStart.setUTCHours(0, 0, 0, 0);
 
   const rows = await prisma.predictionSnapshot.findMany({
     where: {
       isCorrect: null,
+      createdAt: { gte: dayStart },
       match: {
         kickoff: {
           gte: now,
@@ -99,41 +100,27 @@ export default async function VerifiedPicksPage() {
         (p.match.bookmakerOdds?.length || 0) +
         (p.match.odds?.length || 0);
 
-      const homeXg = Number(p.homeXg || 1.35);
-      const awayXg = Number(p.awayXg || 1.15);
-
-      const goalMarkets = calculateGoalMarkets(homeXg, awayXg);
-      const over15 = goalMarkets.over15;
-      const under35 = goalMarkets.under35;
-      const over25 = Number(p.over25 || goalMarkets.over25);
-      const btts = Number(p.bttsYes || goalMarkets.btts);
-
-      const bestTip = selectBestTip({
-        homeWin: Number(p.homeWin || 0),
-        draw: Number(p.draw || 0),
-        awayWin: Number(p.awayWin || 0),
-        over25,
-        btts: btts,
-        over15,
-        under35,
-      });
+      const over15 = 0;
+      const under35 = 0;
+      const over25 = Number(p.over25 || 0);
+      const btts = Number(p.bttsYes || 0);
 
       return {
         id: p.id,
         match: `${p.match.homeTeam?.name} vs ${p.match.awayTeam?.name}`,
         league: p.match.league?.name || "Unknown",
         kickoff: p.match.kickoff,
-        market: bestTip.market,
-        pick: bestTip.pick,
-        probability: bestTip.probability,
-        confidence: oddsRows > 0 ? "Verifizierter Pick" : "KI-Prognose",
-        valueScore: Math.round(bestTip.score || p.valueScore || 0),
+        market: p.market,
+        pick: p.pick,
+        probability: Number(p.probability || 0),
+        confidence: p.confidence === "A" ? "Gute Datengrundlage" : p.confidence === "B" ? "Mittlere Datengrundlage" : "Kleine Datengrundlage",
+        valueScore: Number(p.valueScore || 0),
         oddsRows,
         over15,
         under35,
         over25,
         btts,
-        qualityScore: Number(bestTip.score || bestTip.probability || 0) + oddsRows,
+        qualityScore: Number(p.probability || 0) + Number(p.valueScore || 0) + oddsRows,
       };
     })
     .filter((p) => p.probability >= 45)
@@ -215,8 +202,7 @@ export default async function VerifiedPicksPage() {
           <section className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-8 text-white">
             <h2 className="text-2xl font-black">Heute keine Spiele verfügbar</h2>
             <p className="mt-3 max-w-2xl text-sm leading-7 text-neutral-400">
-              Es wurden keine kommenden Spiele im 3-Tage-Fenster gefunden.
-              Bitte prüfe den Fixture-Sync.
+              Entweder liegen heute keine passenden Spiele vor oder die historische Datenbasis reicht noch nicht für verantwortbare Prognosen aus.
             </p>
           </section>
         )}
@@ -228,8 +214,7 @@ export default async function VerifiedPicksPage() {
           <p className="mt-3 max-w-3xl text-sm leading-7 text-neutral-400">
             Für jedes Spiel berechnet Football IQ • Premium Predictions mehrere Märkte: Heimsieg,
             Auswärtssieg, Über 1,5, Über 2,5, Unter 3,5 und Beide Teams treffen.
-            Angezeigt wird der Tipp mit der besten Kombination aus Wahrscheinlichkeit,
-            Marktwert und Modellbewertung.
+            Angezeigt wird die vom Modell gespeicherte Auswahl. A/B/C beschreibt die Größe der historischen Datenbasis und keine garantierte Trefferwahrscheinlichkeit.
           </p>
         </section>
       </div>
