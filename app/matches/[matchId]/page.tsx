@@ -166,7 +166,7 @@ export default async function MatchDetailPage({
             </h2>
 
             <p className="mt-4 text-slate-300">
-              {p.summary || p.reason}
+              {p.summary || "Keine zusätzliche Modellbegründung verfügbar."}
             </p>
 
             <div className="mt-5 flex flex-wrap gap-2">
