@@ -38,13 +38,13 @@ export default function PremiumPickCard({
   over15, over25, under35, btts,
 }: Props) {
   return (
-    <Link href={`/matches/${encodeURIComponent(matchId)}`} className="group block h-full rounded-[2rem] outline-none focus-visible:ring-2 focus-visible:ring-cyan-400">
-      <article className="h-full rounded-[2rem] border border-white/10 bg-gradient-to-b from-[#111827] to-[#0b1220] p-6 shadow-2xl transition-all duration-300 group-hover:-translate-y-1 group-hover:border-cyan-400/40 group-hover:shadow-cyan-500/10">
+    <Link href={`/matches/${encodeURIComponent(matchId)}`} className="group block h-full rounded-[2rem] outline-none focus-visible:ring-2 focus-visible:ring-lime-300">
+      <article className="h-full rounded-[2rem] border border-white/10 bg-gradient-to-b from-[#142019] to-[#0b120d] p-6 shadow-2xl transition-all duration-300 group-hover:-translate-y-1 group-hover:border-lime-300/40 group-hover:shadow-lime-500/10">
         <div className="flex items-center justify-between gap-3">
-          <div className="text-xs uppercase tracking-[0.25em] text-cyan-300">{league}</div>
+          <div className="text-xs uppercase tracking-[0.25em] text-lime-300">{league}</div>
           <div className="flex flex-col items-end gap-2">
             {valueScore && valueScore >= 92 ? <span className="rounded-full bg-yellow-400 px-3 py-1 text-[10px] font-black uppercase tracking-[0.25em] text-black">TOP PICK</span> : null}
-            {probability >= 78 ? <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.25em] text-emerald-300">Elite Pick</span> : probability >= 70 ? <span className="rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.25em] text-cyan-300">Strong Edge</span> : null}
+            {probability >= 78 ? <span className="rounded-full border border-lime-500/30 bg-lime-500/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.25em] text-lime-300">Elite Pick</span> : probability >= 70 ? <span className="rounded-full border border-lime-500/30 bg-lime-500/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.25em] text-lime-300">Strong Edge</span> : null}
           </div>
         </div>
 
@@ -76,7 +76,7 @@ export default function PremiumPickCard({
         </div>
         <div className="mt-5 flex items-center justify-between text-xs text-neutral-500">
           <span>{oddsRows} Quotenquellen · {confidence || "KI-Prognose"}</span>
-          <span className="font-bold text-cyan-300 group-hover:text-white">Spiel öffnen →</span>
+          <span className="font-bold text-lime-300 group-hover:text-white">Spiel öffnen →</span>
         </div>
       </article>
     </Link>
