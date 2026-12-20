@@ -91,11 +91,13 @@ export default async function MatchDetailPage({
 
   // Hold back 1X2 model picks when they materially conflict with independent odds.
   const consensus = calculate1x2Consensus(row.bookmakerOdds || [], home, away);
-  const consensusProbability = snapshot?.market === "Heimsieg" ? consensus?.home
-    : snapshot?.market === "Unentschieden" ? consensus?.draw
-    : snapshot?.market === "Auswärtssieg" ? consensus?.away : null;
-  const snapshotMismatch = Boolean(snapshot && ["Heimsieg", "Unentschieden", "Auswärtssieg"].includes(snapshot.market)
-    && (consensusProbability == null || Math.abs(snapshot.probability - consensusProbability) > 18));
+  const snapshotMismatch = Boolean(snapshot && (
+    consensus
+      ? Math.abs(snapshot.homeWin - consensus.home) > 18
+        || Math.abs(snapshot.draw - consensus.draw) > 18
+        || Math.abs(snapshot.awayWin - consensus.away) > 18
+      : row.bookmakerOdds.length > 0
+  ));
 
   // Match details reuse the exact stored prediction shown in Daily Picks only if validated.
   const p = snapshot && !snapshotMismatch
@@ -169,9 +171,8 @@ export default async function MatchDetailPage({
             <p className="text-xs font-black uppercase tracking-[0.2em] text-amber-300">Prognose zurückgehalten</p>
             <h2 className="mt-2 text-xl font-black text-white">Modell und Markt stimmen nicht überein</h2>
             <p className="mt-2 text-sm leading-6 text-slate-300">
-              Die gespeicherte 1X2-Prognose weicht deutlich vom unabhängigen Quoten-Konsens ab
-              {consensusProbability != null ? \` (\${snapshot?.probability.toFixed(1)}% Modell gegenüber \${consensusProbability.toFixed(1)}% Markt)\` : " oder es liegt kein belastbarer Quoten-Konsens vor"}.
-              Deshalb zeigen wir diesen Tipp nicht als Empfehlung an.
+              Die gespeicherten 1X2-Wahrscheinlichkeiten weichen deutlich vom unabhängigen Quoten-Konsens ab
+              oder es liegt kein belastbarer Quoten-Konsens vor. Deshalb zeigen wir diese Prognose nicht als Empfehlung an.
             </p>
           </section>
         )}
