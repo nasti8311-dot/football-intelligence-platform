@@ -1,181 +1,123 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
+import { estimateHistoricalXg, type HistoricalMatch } from "@/lib/model/historical-xg";
 
 export const dynamic = "force-dynamic";
 
 export default async function ReadinessPage() {
-  const [
-    matches,
-    upcoming,
-    finished,
-    odds,
-    snapshots,
-    resolved,
-    correct,
-  ] = await Promise.all([
-    prisma.match.count(),
-    prisma.match.count({
-      where: {
-        kickoff: {
-          gte: new Date(),
-        },
-      },
+  const now = new Date();
+  const end = new Date(now.getTime() + 48 * 60 * 60 * 1000);
+
+  const [upcoming, history, odds, resolved] = await Promise.all([
+    prisma.match.findMany({
+      where: { status: "SCHEDULED", kickoff: { gte: now, lte: end } },
+      select: { homeTeamId: true, awayTeamId: true, leagueId: true, kickoff: true },
+      orderBy: { kickoff: "asc" },
+      take: 100,
     }),
-    prisma.match.count({
+    prisma.match.findMany({
       where: {
+        status: "FINISHED",
+        kickoff: { lt: end },
         homeGoals: { not: null },
         awayGoals: { not: null },
       },
+      select: {
+        homeTeamId: true,
+        awayTeamId: true,
+        homeGoals: true,
+        awayGoals: true,
+        kickoff: true,
+        leagueId: true,
+      },
+      orderBy: { kickoff: "desc" },
+      take: 10000,
     }),
     prisma.bookmakerOdds.count(),
-    prisma.predictionSnapshot.count(),
-    prisma.predictionSnapshot.count({
-      where: {
-        isCorrect: {
-          not: null,
-        },
-      },
-    }),
-    prisma.predictionSnapshot.count({
-      where: {
-        isCorrect: true,
-      },
-    }),
+    prisma.predictionSnapshot.count({ where: { isCorrect: { not: null } } }),
   ]);
 
-  const accuracy =
-    resolved > 0
-      ? Number(((correct / resolved) * 100).toFixed(1))
-      : 0;
+  const historicalMatches = history as HistoricalMatch[];
+  const eligible = upcoming.filter((fixture) =>
+    fixture.kickoff
+      ? Boolean(estimateHistoricalXg(historicalMatches, {
+          homeTeamId: fixture.homeTeamId,
+          awayTeamId: fixture.awayTeamId,
+          leagueId: fixture.leagueId,
+          kickoff: fixture.kickoff,
+        }))
+      : false,
+  ).length;
 
-  const score = Math.min(
-    100,
-    Math.round(
-      (finished >= 1000 ? 25 : (finished / 1000) * 25) +
-        (odds >= 3000 ? 20 : (odds / 3000) * 20) +
-        (resolved >= 1000 ? 25 : (resolved / 1000) * 25) +
-        (upcoming >= 30 ? 15 : (upcoming / 30) * 15) +
-        (accuracy >= 55 ? 15 : 5)
-    )
-  );
-
-  const status =
-    score >= 80
-      ? "PUBLIC READY"
-      : score >= 60
-        ? "BETA READY"
-        : "BUILDING";
-
-  const actions = [
-    {
-      label: "Mehr historische Spiele",
-      done: finished >= 1000,
-      current: finished,
-      target: 1000,
-    },
-    {
-      label: "Mehr Odds Coverage",
-      done: odds >= 3000,
-      current: odds,
-      target: 3000,
-    },
-    {
-      label: "Mehr resolved Predictions",
-      done: resolved >= 1000,
-      current: resolved,
-      target: 1000,
-    },
-    {
-      label: "Upcoming Fixtures",
-      done: upcoming >= 30,
-      current: upcoming,
-      target: 30,
-    },
-  ];
+  const ready = eligible > 0;
 
   return (
     <main className="min-h-screen bg-[#050707] px-4 py-8 text-white md:px-8">
       <div className="mx-auto max-w-7xl space-y-6">
         <section className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-6 backdrop-blur">
           <p className="text-xs font-black uppercase tracking-[0.25em] text-emerald-400">
-            Football IQ Launch Control
+            Football IQ · Model Operations
           </p>
-
-          <h1 className="mt-3 text-5xl font-black">
-            Model Readiness
-          </h1>
-
-          <p className="mt-4 max-w-2xl text-sm leading-6 text-neutral-400">
-            Launch-Status basierend auf Datenmenge, Odds Coverage, resolved Predictions
-            und aktueller Modell-Accuracy.
+          <h1 className="mt-3 text-5xl font-black">Datenbereitschaft</h1>
+          <p className="mt-4 max-w-2xl text-sm leading-7 text-neutral-400">
+            Diese Ansicht prüft, für wie viele kommende Spiele die historische Datenbasis
+            die Mindestanforderungen des aktuellen Prognosemodells erfüllt.
           </p>
-
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Link href="/quant-hub" className="rounded-2xl bg-emerald-400 px-5 py-3 text-sm font-black text-black">
-              Quant Hub
-            </Link>
-            <Link href="/model-quality" className="rounded-2xl bg-white/10 px-5 py-3 text-sm font-black text-white">
-              Modellqualität
-            </Link>
+          <div className="mt-6 inline-flex rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-sm font-bold">
+            {ready ? "Datenbasis für Prognosen vorhanden" : "Warte auf ausreichende Historie"}
           </div>
         </section>
 
         <section className="grid gap-4 md:grid-cols-4">
-          <Card label="Readiness" value={`${score}%`} />
-          <Card label="Status" value={status} />
-          <Card label="Resolved" value={resolved} />
-          <Card label="Accuracy" value={`${accuracy}%`} />
+          <Card label="Spiele in 48 Stunden" value={upcoming.length} />
+          <Card label="Modellfähig" value={eligible} />
+          <Card label="Historische Resultate" value={historicalMatches.length} />
+          <Card label="Quotenangebote" value={odds} />
         </section>
 
-        <section className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-6 backdrop-blur">
-          <p className="text-xs font-black uppercase tracking-[0.2em] text-emerald-400">
-            Launch Checkliste
+        <section className="rounded-[2rem] border border-amber-400/20 bg-amber-400/[0.06] p-6">
+          <p className="text-xs font-black uppercase tracking-[0.2em] text-amber-300">
+            Modellstatus
           </p>
+          <h2 className="mt-2 text-2xl font-black">Noch nicht unabhängig validiert</h2>
+          <p className="mt-3 text-sm leading-7 text-neutral-300">
+            Eine ausreichende Datenbasis bedeutet nicht automatisch hohe Prognosegüte.
+            Wahrscheinlichkeiten bleiben unkalibrierte Modellschätzungen, bis ein
+            zeitlich getrennter Backtest und ein unabhängiger Holdout abgeschlossen sind.
+          </p>
+        </section>
 
-          <div className="mt-5 grid gap-3">
-            {actions.map((item) => (
-              <div
-                key={item.label}
-                className="flex items-center justify-between rounded-2xl border border-white/10 bg-black/25 p-4"
-              >
-                <div>
-                  <p className="font-black">{item.label}</p>
-                  <p className="text-xs text-neutral-500">
-                    {item.current} / {item.target}
-                  </p>
-                </div>
-
-                <span
-                  className={
-                    item.done
-                      ? "rounded-full bg-emerald-400/15 px-3 py-1 text-xs font-black text-emerald-300"
-                      : "rounded-full bg-yellow-400/15 px-3 py-1 text-xs font-black text-yellow-300"
-                  }
-                >
-                  {item.done ? "OK" : "OFFEN"}
-                </span>
-              </div>
-            ))}
+        <section className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-6">
+          <h2 className="text-2xl font-black">Nächste Schritte</h2>
+          <ul className="mt-4 list-disc space-y-2 pl-5 text-sm text-neutral-300">
+            {historicalMatches.length < 20 ? <li>Mindestens 20 historische Ligaspiele importieren.</li> : null}
+            {eligible === 0 ? <li>Für jedes kommende Team mindestens fünf frühere Spiele bereitstellen.</li> : null}
+            {odds === 0 ? <li>ODDS_API_KEY konfigurieren und Quoten-Synchronisation prüfen.</li> : null}
+            <li>Rolling Backtest unter <code>/api/cron/backtest-historical-v2</code> ausführen.</li>
+            <li>Wahrscheinlichkeiten kalibrieren und auf einem unabhängigen Holdout prüfen.</li>
+          </ul>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Link href="/model-quality" className="rounded-2xl bg-emerald-400 px-5 py-3 text-sm font-black text-black">
+              Modellqualität ansehen
+            </Link>
+            <Link href="/methodology" className="rounded-2xl bg-white/10 px-5 py-3 text-sm font-black text-white">
+              Methodik lesen
+            </Link>
           </div>
+          <p className="mt-4 text-xs text-neutral-500">
+            Bereits ausgewertete Snapshots: {resolved}. Die historische Gesamtbilanz kann ältere Modellversionen enthalten.
+          </p>
         </section>
       </div>
     </main>
   );
 }
 
-function Card({
-  label,
-  value,
-}: {
-  label: string;
-  value: string | number;
-}) {
+function Card({ label, value }: { label: string; value: string | number }) {
   return (
     <div className="rounded-[1.5rem] border border-white/10 bg-white/[0.04] p-5">
-      <p className="text-[10px] font-black uppercase tracking-[0.2em] text-neutral-500">
-        {label}
-      </p>
-      <p className="mt-2 text-2xl font-black">{value}</p>
+      <p className="text-[10px] font-black uppercase tracking-[0.2em] text-neutral-500">{label}</p>
+      <p className="mt-2 text-3xl font-black">{value}</p>
     </div>
   );
 }
