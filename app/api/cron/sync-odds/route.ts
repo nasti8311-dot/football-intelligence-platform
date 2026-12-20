@@ -107,7 +107,7 @@ async function syncSport(sport: string, dbMatches: any[]) {
   let saved = 0;
 
   const debug: any[] = [];
-  const pendingWrites: Array<() => Promise<any>> = [];
+  const pendingRows: any[] = [];
 
   for (const game of games) {
     const oddsTime = new Date(game.commence_time).getTime();
@@ -161,30 +161,15 @@ async function syncSport(sport: string, dbMatches: any[]) {
               ? outcome.name
               : `${outcome.name} ${outcome.point ?? ""}`.trim();
 
-          pendingWrites.push(() => prisma.bookmakerOdds.upsert({
-            where: {
-              matchId_bookmaker_market_outcome: {
-                matchId: match.id,
-                bookmaker: bm.title || bm.key,
-                market: market.key,
-                outcome: outcomeName,
-              },
-            },
-            update: {
-              price: Number(outcome.price),
-              impliedProb: implied(Number(outcome.price)),
-              source: "the-odds-api",
-            },
-            create: {
-              matchId: match.id,
-              bookmaker: bm.title || bm.key,
-              market: market.key,
-              outcome: outcomeName,
-              price: Number(outcome.price),
-              impliedProb: implied(Number(outcome.price)),
-              source: "the-odds-api",
-            },
-          }));
+          pendingRows.push({
+            matchId: match.id,
+            bookmaker: bm.title || bm.key,
+            market: market.key,
+            outcome: outcomeName,
+            price: Number(outcome.price),
+            impliedProb: implied(Number(outcome.price)),
+            source: "the-odds-api",
+          });
 
           saved++;
         }
@@ -199,7 +184,7 @@ async function syncSport(sport: string, dbMatches: any[]) {
     matched,
     saved,
     debug,
-    pendingWrites,
+    pendingRows,
   };
 }
 
@@ -216,13 +201,13 @@ export async function GET() {
     sports.map((sport) => syncSport(sport, dbMatches))
   );
   const results: any[] = [];
-  const writes: Array<() => Promise<any>> = [];
+  const writes: any[] = [];
 
   settled.forEach((item, index) => {
     if (item.status === "fulfilled") {
-      const { pendingWrites, ...summary } = item.value;
+      const { pendingRows, ...summary } = item.value;
       results.push(summary);
-      writes.push(...pendingWrites);
+      writes.push(...pendingRows);
     } else {
       const error: any = item.reason;
       results.push({
@@ -234,26 +219,46 @@ export async function GET() {
     }
   });
 
+  // Replace the current H2H odds snapshot atomically instead of issuing
+  // hundreds of serial upserts through Supabase's single-connection pooler.
+  const uniqueRows = Array.from(
+    new Map(
+      writes.map((row) => [
+        [row.matchId, row.bookmaker, row.market, row.outcome].join("|"),
+        row,
+      ])
+    ).values()
+  );
+  const affectedMatchIds = [...new Set(uniqueRows.map((row) => row.matchId))];
+
   let saved = 0;
-  const writeErrors: string[] = [];
-  // Supabase transaction pooler is configured with connection_limit=1.
-  // Run writes one at a time to avoid exhausting Prisma's single connection.
-  for (const write of writes) {
+  let writeError: string | null = null;
+  if (uniqueRows.length > 0) {
     try {
-      await write();
-      saved++;
+      const [, created] = await prisma.$transaction([
+        prisma.bookmakerOdds.deleteMany({
+          where: {
+            matchId: { in: affectedMatchIds },
+            source: "the-odds-api",
+            market: "h2h",
+          },
+        }),
+        prisma.bookmakerOdds.createMany({ data: uniqueRows }),
+      ]);
+      saved = created.count;
     } catch (error: any) {
-      writeErrors.push(error?.message || "Database write failed");
+      writeError = error?.message || "Database write failed";
     }
   }
 
   return NextResponse.json({
-    ok: results.some((r) => !r.error),
+    ok: results.some((r) => !r.error) && !writeError,
     syncedAt: new Date().toISOString(),
     dbMatches: dbMatches.length,
+    totalOddsPrepared: uniqueRows.length,
     totalOddsSaved: saved,
-    totalWriteErrors: writeErrors.length,
-    writeErrorSample: writeErrors.slice(0, 3),
+    totalWriteErrors: writeError ? 1 : 0,
+    writeErrorSample: writeError ? [writeError] : [],
     results,
   });
 }
