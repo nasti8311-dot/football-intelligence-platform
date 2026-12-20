@@ -195,7 +195,7 @@ export default async function MatchDetailPage({
           <FormPanel title={`${away} Form`} rows={awayForm} team={away} />
         </section>
 
-        <MatchCenter home={home} away={away} status={row.status} stats={row.stats} events={matchEvents} />
+        <MatchCenter matchId={matchId} home={home} away={away} status={row.status} stats={row.stats} events={matchEvents} />
 
         <PlayerGallery matchId={matchId} />
 
