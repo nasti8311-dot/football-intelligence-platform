@@ -2,6 +2,7 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import TeamBadge from "@/components/TeamBadge";
 import PlayerGallery from "@/components/matches/PlayerGallery";
+import MatchCenter from "@/components/matches/MatchCenter";
 import { analyzeNews } from "@/lib/news-intelligence";
 
 export const dynamic = "force-dynamic";
@@ -34,6 +35,7 @@ export default async function MatchDetailPage({
       awayTeam: true,
       league: true,
       bookmakerOdds: true,
+      stats: true,
     },
   });
 
@@ -51,6 +53,8 @@ export default async function MatchDetailPage({
       </main>
     );
   }
+
+  const matchEvents = await prisma.event.findMany({ where: { matchId }, orderBy: { minute: "asc" }, take: 100 });
 
   const snapshot = await prisma.predictionSnapshot.findFirst({
     where: { matchId, isCorrect: null },
@@ -190,6 +194,8 @@ export default async function MatchDetailPage({
           <FormPanel title={`${home} Form`} rows={homeForm} team={home} />
           <FormPanel title={`${away} Form`} rows={awayForm} team={away} />
         </section>
+
+        <MatchCenter home={home} away={away} status={row.status} stats={row.stats} events={matchEvents} />
 
         <PlayerGallery matchId={matchId} />
 
