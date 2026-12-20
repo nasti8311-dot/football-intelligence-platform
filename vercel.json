@@ -1,6 +1,10 @@
 {
   "crons": [
     {
+      "path": "/api/cron/sync-fixtures",
+      "schedule": "50 5 * * *"
+    },
+    {
       "path": "/api/cron/sync-historical-matches",
       "schedule": "0 6 * * *"
     },

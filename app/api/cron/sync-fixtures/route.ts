@@ -5,7 +5,7 @@ import { FOOTBALL_DATA_COMPETITIONS } from "@/lib/competitions";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-const competitions = ["BL1"];
+const competitions = FOOTBALL_DATA_COMPETITIONS;
 
 function slug(s: string) {
   return String(s || "")
