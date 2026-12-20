@@ -143,7 +143,7 @@ export default async function MatchDetailPage({
 
           <div className="mt-8 grid items-center gap-6 md:grid-cols-[1fr_auto_1fr]">
             <div className="text-center md:text-left">
-              <TeamBadge team={home} size={100} />
+              <TeamBadge team={home} teamId={row.homeTeamId} size={100} />
               <h1 className="mt-4 text-3xl font-black md:text-5xl">{home}</h1>
             </div>
 
@@ -161,7 +161,7 @@ export default async function MatchDetailPage({
 
             <div className="text-center md:text-right">
               <div className="flex justify-center md:justify-end">
-                <TeamBadge team={away} size={100} />
+                <TeamBadge team={away} teamId={row.awayTeamId} size={100} />
               </div>
               <h1 className="mt-4 text-3xl font-black md:text-5xl">{away}</h1>
             </div>
