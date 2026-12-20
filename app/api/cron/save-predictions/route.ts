@@ -136,7 +136,7 @@ export async function GET() {
       return {
         matchId: match.id,
         market: bestTip.market,
-        pick: bestTip.pick,
+        pick: `${bestTip.market}: ${bestTip.pick}`,
         probability: bestTip.probability,
         homeWin: markets.homeWin,
         draw: markets.draw,
