@@ -36,7 +36,13 @@ async function upsertTeam(name: string) {
   });
 }
 
-function seasonLabel(dateValue: string) {\n  const date = new Date(dateValue);\n  const startYear = date.getUTCMonth() >= 6 ? date.getUTCFullYear() : date.getUTCFullYear() - 1;\n  return `${startYear}/${String(startYear + 1).slice(-2)}`;\n}\n\nasync function syncCompetition(code: string) {
+function seasonLabel(dateValue: string) {
+  const date = new Date(dateValue);
+  const startYear = date.getUTCMonth() >= 6 ? date.getUTCFullYear() : date.getUTCFullYear() - 1;
+  return `${startYear}/${String(startYear + 1).slice(-2)}`;
+}
+
+async function syncCompetition(code: string) {
   const apiKey = process.env.FOOTBALL_DATA_API_KEY;
 
   if (!apiKey) {
