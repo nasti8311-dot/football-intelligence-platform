@@ -8,6 +8,7 @@ type Team = { id?: number; name?: string; lineup?: Player[]; bench?: Player[]; c
 type ProviderMatch = {
   status?: string;
   minute?: number | null;
+  score?: { fullTime?: { home?: number | null; away?: number | null }; halfTime?: { home?: number | null; away?: number | null } };
   homeTeam?: Team;
   awayTeam?: Team;
   goals?: Array<{ minute?: number; injuryTime?: number | null; type?: string; team?: { name?: string }; scorer?: { name?: string }; assist?: { name?: string } | null }>;
@@ -56,12 +57,45 @@ export async function GET(_request: Request, { params }: { params: Promise<{ mat
       player: event.playerIn?.name || "Einwechselspieler unbekannt",
       detail: event.playerOut?.name ? `Für ${event.playerOut.name}` : "",
     }));
+
+    const providerStatus = data.status || match.status;
+    const mappedStatus = ["IN_PLAY", "PAUSED", "EXTRA_TIME", "PENALTY_SHOOTOUT"].includes(providerStatus)
+      ? "LIVE" : providerStatus === "FINISHED" ? "FINISHED"
+      : providerStatus === "POSTPONED" || providerStatus === "SUSPENDED" ? "POSTPONED"
+      : providerStatus === "CANCELLED" || providerStatus === "AWARDED" ? "CANCELLED" : "SCHEDULED";
+    const fullTime = data.score?.fullTime;
+    const halfTime = data.score?.halfTime;
+    await prisma.match.update({
+      where: { id: matchId },
+      data: {
+        status: mappedStatus,
+        homeGoals: fullTime?.home ?? undefined,
+        awayGoals: fullTime?.away ?? undefined,
+      },
+    });
+    if (halfTime?.home != null && halfTime?.away != null) {
+      await prisma.matchStat.upsert({
+        where: { matchId },
+        create: { matchId, halfTimeHomeGoals: halfTime.home, halfTimeAwayGoals: halfTime.away },
+        update: { halfTimeHomeGoals: halfTime.home, halfTimeAwayGoals: halfTime.away },
+      });
+    }
+    const eventRows = [
+      ...(data.goals || []).map((event) => ({ matchId, team: event.team?.name || "", player: event.scorer?.name || null, eventType: event.type === "OWN" ? "OWN_GOAL" : event.type === "PENALTY" ? "PENALTY" : "GOAL", minute: event.minute ?? 0, outcome: event.assist?.name ? `Assist: ${event.assist.name}` : null })),
+      ...(data.bookings || []).map((event) => ({ matchId, team: event.team?.name || "", player: event.player?.name || null, eventType: event.card === "RED" ? "RED_CARD" : "YELLOW_CARD", minute: event.minute ?? 0, outcome: null })),
+      ...(data.substitutions || []).map((event) => ({ matchId, team: event.team?.name || "", player: event.playerIn?.name || null, eventType: "SUBSTITUTION", minute: event.minute ?? 0, outcome: event.playerOut?.name ? `Für ${event.playerOut.name}` : null })),
+    ];
+    if (["IN_PLAY", "PAUSED", "EXTRA_TIME", "PENALTY_SHOOTOUT", "FINISHED"].includes(providerStatus)) {
+      await prisma.event.deleteMany({ where: { matchId } });
+      if (eventRows.length) await prisma.event.createMany({ data: eventRows });
+    }
     return NextResponse.json({
       ok: true,
       available: Boolean(home.lineup?.length || away.lineup?.length || home.bench?.length || away.bench?.length),
       source: "football-data.org",
-      status: data.status || match.status,
+      status: providerStatus,
       minute: data.minute ?? null,
+      score: { home: fullTime?.home ?? null, away: fullTime?.away ?? null, halfTimeHome: halfTime?.home ?? null, halfTimeAway: halfTime?.away ?? null },
       teams: [
         { name: home.name || match.homeTeam?.name || "Heim", coach: home.coach?.name || null, lineup: home.lineup || [], bench: home.bench || [] },
         { name: away.name || match.awayTeam?.name || "Auswärts", coach: away.coach?.name || null, lineup: away.lineup || [], bench: away.bench || [] },
