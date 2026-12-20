@@ -122,10 +122,16 @@ export async function GET(
     const roster = await getJson<{ player?: SportsDbPlayer[] }>(
       `https://www.thesportsdb.com/api/v1/json/123/lookup_all_players.php?id=${encodeURIComponent(sportsDbTeam.idTeam)}`
     );
-    const photos = new Map(
+    const photos = new Map<string, { image: string; attribution: string }>(
       (roster?.player || [])
-         .filter((player) => player.strPlayer && (player.strCutout || player.strThumb) && player.strCreativeCommons === "Yes")
-        .map((player) => [normalize(player.strPlayer), { image: player.strCutout || player.strThumb || "", attribution: player.strCreativeCommonsAttribution || "Creative Commons" }])
+        .filter((player) => player.strPlayer && (player.strCutout || player.strThumb) && player.strCreativeCommons === "Yes")
+        .map((player) => [
+          normalize(player.strPlayer),
+          {
+            image: player.strCutout || player.strThumb || "",
+            attribution: player.strCreativeCommonsAttribution || "Creative Commons",
+          },
+        ] as const)
     );
 
     return team.squad
