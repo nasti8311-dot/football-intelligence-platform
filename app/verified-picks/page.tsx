@@ -113,6 +113,9 @@ export default async function VerifiedPicksPage() {
       const awayName = p.match.awayTeam?.name || p.match.awayTeamId;
       const consensus = calculate1x2Consensus(p.match.bookmakerOdds || [], homeName, awayName);
       const agrees = (model: number, market: number) => Math.abs(model - market) <= 18;
+      const modelMismatch = consensus
+        ? !agrees(Number(p.homeWin || 0), consensus.home) || !agrees(Number(p.draw || 0), consensus.draw) || !agrees(Number(p.awayWin || 0), consensus.away)
+        : oddsRows > 0;
       const bestTip = selectBestTip({
         homeWin: consensus && agrees(Number(p.homeWin || 0), consensus.home) ? Number(p.homeWin || 0) : 0,
         draw: consensus && agrees(Number(p.draw || 0), consensus.draw) ? Number(p.draw || 0) : 0,
@@ -137,6 +140,7 @@ export default async function VerifiedPicksPage() {
         pick: bestTip.pick,
         probability: bestTip.probability,
         confidence: consensus ? "Quoten-Konsens geprüft" : "Modell-Prognose",
+        modelMismatch,
         valueScore: Math.round(bestTip.score || p.valueScore || 0),
         oddsRows,
         over15,
@@ -146,7 +150,7 @@ export default async function VerifiedPicksPage() {
         qualityScore: Number(bestTip.score || bestTip.probability || 0) + oddsRows,
       };
     })
-    .filter((p) => p.probability >= 45)
+    .filter((p) => p.probability >= 45 && !p.modelMismatch)
     .sort((a, b) => b.qualityScore - a.qualityScore);
 
   const withOdds = ranked.filter((p) => p.oddsRows > 0);
