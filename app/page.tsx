@@ -178,7 +178,7 @@ export default async function HomePage() {
                 <h3 className="mt-3 text-xl font-black">{p.match}</h3>
                 <p className="mt-4 text-3xl font-black">{p.pick}</p>
                 <p className="mt-2 text-sm text-neutral-400">
-                  Chance: {Math.round(p.probability)}%
+                  Modellschätzung: {Math.round(p.probability)}%
                 </p>
               </div>
             ))}
