@@ -30,11 +30,14 @@ export default async function HomePage() {
       : 0;
 
   const now = new Date();
+  const dayStart = new Date(now);
+  dayStart.setUTCHours(0, 0, 0, 0);
   const end = new Date(now.getTime() + 1000 * 60 * 60 * 24 * 3);
 
   const previewRows = await prisma.predictionSnapshot.findMany({
     where: {
       isCorrect: null,
+      createdAt: { gte: dayStart },
       match: {
         kickoff: {
           gte: now,
@@ -134,7 +137,7 @@ export default async function HomePage() {
 
       <section className="mx-auto grid max-w-7xl gap-5 px-4 py-10 md:grid-cols-3 md:px-8">
         <Card
-          label="Bisherige Trefferquote"
+          label="Historische Gesamtquote*"
           value={`${accuracy}%`}
         />
 
@@ -147,6 +150,7 @@ export default async function HomePage() {
           label="Quoten-Daten"
           value={oddsRows}
         />
+        <p className="mt-2 text-xs text-neutral-500 md:col-span-3">* Enthält auch ältere Modellversionen und ist kein unabhängiger Genauigkeitsnachweis für das neue Modell.</p>
       </section>
 
       {previewPicks.length > 0 ? (
