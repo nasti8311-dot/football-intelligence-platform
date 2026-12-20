@@ -2,6 +2,7 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import TeamBadge from "@/components/TeamBadge";
 import PlayerGallery from "@/components/matches/PlayerGallery";
+import MatchLineups from "@/components/matches/MatchLineups";
 import { analyzeNews } from "@/lib/news-intelligence";
 
 export const dynamic = "force-dynamic";
@@ -190,6 +191,8 @@ export default async function MatchDetailPage({
           <FormPanel title={`${home} Form`} rows={homeForm} team={home} />
           <FormPanel title={`${away} Form`} rows={awayForm} team={away} />
         </section>
+
+        <MatchLineups matchId={matchId} />
 
         <PlayerGallery matchId={matchId} />
 
