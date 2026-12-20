@@ -94,6 +94,23 @@ export default async function VerifiedPicksPage() {
     take: 250,
   });
 
+  const teamIds = [...new Set(rows.flatMap((row) => [row.match.homeTeamId, row.match.awayTeamId]))];
+  const historyRows = teamIds.length ? await prisma.match.findMany({
+    where: {
+      status: "FINISHED",
+      kickoff: { lt: now },
+      homeGoals: { not: null },
+      awayGoals: { not: null },
+      OR: [{ homeTeamId: { in: teamIds } }, { awayTeamId: { in: teamIds } }],
+    },
+    select: { homeTeamId: true, awayTeamId: true },
+  }) : [];
+  const historyCounts = new Map<string, number>();
+  for (const history of historyRows) {
+    historyCounts.set(history.homeTeamId, (historyCounts.get(history.homeTeamId) || 0) + 1);
+    historyCounts.set(history.awayTeamId, (historyCounts.get(history.awayTeamId) || 0) + 1);
+  }
+
   const ranked = rows
     .map((p) => {
       const oddsRows =
@@ -113,9 +130,10 @@ export default async function VerifiedPicksPage() {
       const awayName = p.match.awayTeam?.name || p.match.awayTeamId;
       const consensus = calculate1x2Consensus(p.match.bookmakerOdds || [], homeName, awayName);
       const agrees = (model: number, market: number) => Math.abs(model - market) <= 18;
-      const modelMismatch = consensus
+      const hasHistory = (historyCounts.get(p.match.homeTeamId) || 0) >= 5 && (historyCounts.get(p.match.awayTeamId) || 0) >= 5;
+      const modelMismatch = !hasHistory || (consensus
         ? !agrees(Number(p.homeWin || 0), consensus.home) || !agrees(Number(p.draw || 0), consensus.draw) || !agrees(Number(p.awayWin || 0), consensus.away)
-        : oddsRows > 0;
+        : oddsRows > 0);
       const bestTip = selectBestTip({
         homeWin: consensus && agrees(Number(p.homeWin || 0), consensus.home) ? Number(p.homeWin || 0) : 0,
         draw: consensus && agrees(Number(p.draw || 0), consensus.draw) ? Number(p.draw || 0) : 0,
