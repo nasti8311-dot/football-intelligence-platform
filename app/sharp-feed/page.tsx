@@ -46,6 +46,11 @@ export default async function SharpFeedPage() {
 
       return {
         id: p.id,
+        matchId: p.match.id,
+        homeTeam: p.match.homeTeam?.name || "Heimteam",
+        awayTeam: p.match.awayTeam?.name || "Auswärtsteam",
+        homeTeamId: p.match.homeTeamId,
+        awayTeamId: p.match.awayTeamId,
         match: `${p.match.homeTeam?.name} vs ${p.match.awayTeam?.name}`,
         league: p.match.league?.name || "Unknown",
         kickoff: p.match.kickoff,
@@ -82,6 +87,11 @@ export default async function SharpFeedPage() {
             <PremiumPickCard
               key={p.id}
               match={p.match}
+              matchId={p.matchId}
+              homeTeam={p.homeTeam}
+              awayTeam={p.awayTeam}
+              homeTeamId={p.homeTeamId}
+              awayTeamId={p.awayTeamId}
               league={p.league}
               kickoff={p.kickoff}
               market={p.market}
