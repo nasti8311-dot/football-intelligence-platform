@@ -56,6 +56,46 @@ export default async function MatchDetailPage({
     orderBy: { createdAt: "desc" },
   });
 
+  const home = row.homeTeam?.name || row.homeTeamId;
+  const away = row.awayTeam?.name || row.awayTeamId;
+
+  const formRows = await prisma.match.findMany({
+    where: {
+      status: "FINISHED",
+      kickoff: { lt: new Date() },
+      OR: [
+        { homeTeamId: row.homeTeamId },
+        { awayTeamId: row.homeTeamId },
+        { homeTeamId: row.awayTeamId },
+        { awayTeamId: row.awayTeamId },
+      ],
+      homeGoals: { not: null },
+      awayGoals: { not: null },
+    },
+    orderBy: { kickoff: "desc" },
+    take: 40,
+    include: { homeTeam: true, awayTeam: true, league: true },
+  });
+
+  // Optional news/calibration relations are not in the current DB schema.
+  const newsRows: any[] = [];
+  const newsIntel = analyzeNews(newsRows);
+
+  // Match details reuse the exact stored prediction shown in Daily Picks.
+  const p = snapshot
+    ? {
+        bestMarket: snapshot.market,
+        bestWahrscheinlichkeit: snapshot.probability,
+        homeXg: snapshot.homeXg,
+        awayXg: snapshot.awayXg,
+        tunedScore: snapshot.valueScore,
+        valueScore: snapshot.valueScore,
+        recommendation: "Modell-Prognose",
+        summary: snapshot.pick,
+        trends: [],
+      }
+    : null;
+
   const homeForm = formRows
     .filter((m) => {
       const h = m.homeTeam?.name || m.homeTeamId;
