@@ -6,6 +6,7 @@ type Player = { id?: number; name?: string; position?: string; shirtNumber?: num
 type TeamLineup = { name: string; coach: string | null; lineup: Player[]; bench: Player[] };
 export type LiveMatchData = {
   ok: boolean;
+  loaded?: boolean;
   available: boolean;
   reason?: string | null;
   status?: string;
@@ -20,7 +21,7 @@ export function MatchLiveProvider({ matchId, initialStatus, initialHomeGoals, in
   matchId: string; initialStatus: string; initialHomeGoals: number | null; initialAwayGoals: number | null; children: ReactNode;
 }) {
   const [data, setData] = useState<LiveMatchData>({
-    ok: true, available: false, status: initialStatus,
+    ok: true, loaded: false, available: false, status: initialStatus,
     score: { home: initialHomeGoals, away: initialAwayGoals, halfTimeHome: null, halfTimeAway: null },
   });
   useEffect(() => {
@@ -29,7 +30,7 @@ export function MatchLiveProvider({ matchId, initialStatus, initialHomeGoals, in
       try {
         const response = await fetch(`/api/matches/${encodeURIComponent(matchId)}/lineups`, { cache: "no-store" });
         const value = await response.json() as LiveMatchData;
-        if (active && response.ok) setData(value);
+        if (active && response.ok) setData({ ...value, loaded: true });
       } catch { /* Keep the last confirmed state visible during provider outages. */ }
     };
     void refresh();
