@@ -31,12 +31,20 @@ function resolvePick({
     return homeGoals === awayGoals;
   }
 
+  if (p.includes("über 1,5") || p.includes("ueber 1,5") || p.includes("over 1.5")) {
+    return totalGoals >= 2;
+  }
+
   if (p.includes("über 2,5") || p.includes("ueber 2,5") || p.includes("over 2.5")) {
-    return totalGoals > 2.5;
+    return totalGoals >= 3;
+  }
+
+  if (p.includes("unter 3,5") || p.includes("under 3.5")) {
+    return totalGoals <= 3;
   }
 
   if (p.includes("unter 2,5") || p.includes("under 2.5")) {
-    return totalGoals < 2.5;
+    return totalGoals <= 1;
   }
 
   if (p.includes("btts") || p.includes("beide")) {
