@@ -1,9 +1,6 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import TeamBadge from "@/components/TeamBadge";
-import { buildPredictions } from "@/lib/predictions";
-import { premiumAdjustPredictions } from "@/lib/premium-model";
-import { advancedTune } from "@/lib/advanced-tuning";
 import { analyzeNews } from "@/lib/news-intelligence";
 
 export const dynamic = "force-dynamic";
@@ -54,84 +51,66 @@ export default async function MatchDetailPage({
     );
   }
 
-  const allRows = await prisma.match.findMany({
-    take: 900,
-    orderBy: { kickoff: "asc" },
-    include: {
-      homeTeam: true,
-      awayTeam: true,
-      league: true,
-      bookmakerOdds: true,
-    },
+  const snapshot = await prisma.predictionSnapshot.findFirst({
+    where: { matchId, isCorrect: null },
+    orderBy: { createdAt: "desc" },
   });
-
-  const newsRows = (await prisma.$queryRawUnsafe(
-    `SELECT * FROM "MatchNews"
-     WHERE "matchId" = $1
-     ORDER BY "publishedAt" DESC NULLS LAST
-     LIMIT 8`,
-    matchId
-  ).catch(() => [])) as any[];
-
-  const calibrationRows = (await prisma.$queryRawUnsafe(`
-    SELECT "market","sampleSize","accuracy","roi"
-    FROM "ModelCalibration"
-  `).catch(() => [])) as any[];
-
-  const leagueCalibrationRows = (await prisma.$queryRawUnsafe(`
-    SELECT "league","sampleSize","accuracy","roi"
-    FROM "LeagueCalibration"
-  `).catch(() => [])) as any[];
-
-  const matches = allRows.map((m) => ({
-    id: m.id,
-    kickoff: m.kickoff,
-    league: m.league?.name ?? "League",
-    home: m.homeTeam?.name || m.homeTeamId,
-    away: m.awayTeam?.name || m.awayTeamId,
-    homeGoals: m.homeGoals,
-    awayGoals: m.awayGoals,
-    odds: (m as any).bookmakerOdds || [],
-    news: m.id === matchId ? newsRows : [],
-  }));
-
-  const predictions = advancedTune(
-    premiumAdjustPredictions(buildPredictions(matches as any), calibrationRows),
-    calibrationRows,
-    leagueCalibrationRows
-  );
-
-  const p = predictions.find((x: any) => x.id === matchId);
 
   const home = row.homeTeam?.name || row.homeTeamId;
   const away = row.awayTeam?.name || row.awayTeamId;
+
+  const formRows = await prisma.match.findMany({
+    where: {
+      status: "FINISHED",
+      kickoff: { lt: new Date() },
+      OR: [
+        { homeTeamId: row.homeTeamId },
+        { awayTeamId: row.homeTeamId },
+        { homeTeamId: row.awayTeamId },
+        { awayTeamId: row.awayTeamId },
+      ],
+      homeGoals: { not: null },
+      awayGoals: { not: null },
+    },
+    orderBy: { kickoff: "desc" },
+    take: 40,
+    include: { homeTeam: true, awayTeam: true, league: true },
+  });
+
+  // Optional news/calibration relations are not in the current DB schema.
+  const newsRows: any[] = [];
   const newsIntel = analyzeNews(newsRows);
 
-  const formRows = allRows
-    .filter((m) => m.homeGoals !== null && m.awayGoals !== null)
+  // Match details reuse the exact stored prediction shown in Daily Picks.
+  const p = snapshot
+    ? {
+        bestMarket: snapshot.market,
+        bestWahrscheinlichkeit: snapshot.probability,
+        homeXg: snapshot.homeXg,
+        awayXg: snapshot.awayXg,
+        tunedScore: snapshot.valueScore,
+        valueScore: snapshot.valueScore,
+        recommendation: "Modell-Prognose",
+        summary: snapshot.pick,
+        trends: [],
+      }
+    : null;
+
+  const homeForm = formRows
     .filter((m) => {
       const h = m.homeTeam?.name || m.homeTeamId;
       const a = m.awayTeam?.name || m.awayTeamId;
-      return (
-        teamKey(h) === teamKey(home) ||
-        teamKey(a) === teamKey(home) ||
-        teamKey(h) === teamKey(away) ||
-        teamKey(a) === teamKey(away)
-      );
+      return teamKey(h) === teamKey(home) || teamKey(a) === teamKey(home);
     })
-    .slice(-30);
+    .slice(0, 5);
 
-  const homeForm = formRows.filter((m) => {
-    const h = m.homeTeam?.name || m.homeTeamId;
-    const a = m.awayTeam?.name || m.awayTeamId;
-    return teamKey(h) === teamKey(home) || teamKey(a) === teamKey(home);
-  }).slice(-5);
-
-  const awayForm = formRows.filter((m) => {
-    const h = m.homeTeam?.name || m.homeTeamId;
-    const a = m.awayTeam?.name || m.awayTeamId;
-    return teamKey(h) === teamKey(away) || teamKey(a) === teamKey(away);
-  }).slice(-5);
+  const awayForm = formRows
+    .filter((m) => {
+      const h = m.homeTeam?.name || m.homeTeamId;
+      const a = m.awayTeam?.name || m.awayTeamId;
+      return teamKey(h) === teamKey(away) || teamKey(a) === teamKey(away);
+    })
+    .slice(0, 5);
 
   return (
     <main className="min-h-screen stadium-page px-4 pb-28 pt-4 text-white md:px-6">
@@ -183,11 +162,11 @@ export default async function MatchDetailPage({
               KI-Spielanalyse
             </p>
             <h2 className="mt-2 text-3xl font-black">
-              {p.recommendation || p.premiumTier || "Model Pick"} · {p.bestMarket}
+              {p.recommendation || "Model Pick"} · {p.bestMarket}
             </h2>
 
             <p className="mt-4 text-slate-300">
-              {p.summary || p.reason}
+              {p.summary || "Keine zusätzliche Modellbegründung verfügbar."}
             </p>
 
             <div className="mt-5 flex flex-wrap gap-2">
