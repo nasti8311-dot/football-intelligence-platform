@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import VerifiedLineups from "@/components/matches/VerifiedLineups";
 
 type Stat = { homeShots?: number | null; awayShots?: number | null; homeShotsOnTarget?: number | null; awayShotsOnTarget?: number | null; homeCorners?: number | null; awayCorners?: number | null; homeYellowCards?: number | null; awayYellowCards?: number | null; homeRedCards?: number | null; awayRedCards?: number | null; halfTimeHomeGoals?: number | null; halfTimeAwayGoals?: number | null; homeXgProxy?: number | null; awayXgProxy?: number | null };
 type MatchEvent = { id: string; team: string; player: string | null; eventType: string; minute: number; outcome: string | null };
@@ -8,7 +9,7 @@ type MatchEvent = { id: string; team: string; player: string | null; eventType: 
 const tabs = ["Übersicht", "Tore & Ereignisse", "Statistiken", "Aufstellungen"] as const;
 type Tab = typeof tabs[number];
 
-export default function MatchCenter({ home, away, status, stats, events }: { home: string; away: string; status: string; stats: Stat | null; events: MatchEvent[] }) {
+export default function MatchCenter({ matchId, home, away, status, stats, events }: { matchId: string; home: string; away: string; status: string; stats: Stat | null; events: MatchEvent[] }) {
   const [active, setActive] = useState<Tab>("Übersicht");
   const orderedEvents = useMemo(() => [...events].sort((a,b) => a.minute-b.minute), [events]);
   const live = status === "LIVE";
@@ -46,7 +47,7 @@ export default function MatchCenter({ home, away, status, stats, events }: { hom
         {hasStats ? rows.filter((r) => r[1] != null || r[2] != null).map(([label,h,a]) => { const hv = Number(h || 0), av = Number(a || 0), total = hv+av || 1; return <div key={label}><div className="mb-2 flex justify-between text-sm"><span className="font-black text-white">{hv}</span><span className="text-slate-400">{label}</span><span className="font-black text-white">{av}</span></div><div className="flex h-2 overflow-hidden rounded-full bg-slate-800"><div className="bg-lime-400" style={{width:`${hv/total*100}%`}}/><div className="bg-slate-500" style={{width:`${av/total*100}%`}}/></div></div>}) : <Empty text="Live- und Spieldaten erscheinen hier, sobald der Anbieter sie bereitstellt." />}
         <div className="flex justify-between pt-2 text-xs text-slate-500"><span>{home}</span><span>{away}</span></div>
       </div>}
-      {active === "Aufstellungen" && <div className="grid gap-4 md:grid-cols-2"><div className="rounded-2xl bg-slate-950/60 p-5"><p className="font-black text-white">{home}</p><p className="mt-2 text-sm text-slate-400">Die bestätigte Startelf wird angezeigt, sobald sie für dieses Spiel vom Datenanbieter geliefert wurde.</p></div><div className="rounded-2xl bg-slate-950/60 p-5"><p className="font-black text-white">{away}</p><p className="mt-2 text-sm text-slate-400">Ersatzbank und bestätigte Auswechslungen werden nicht durch Schätzungen ergänzt.</p></div><p className="text-xs text-slate-500 md:col-span-2">Spielerporträts und Kaderinfos findest du weiter unten im Bereich „Spieler im Fokus“.</p></div>}
+      {active === "Aufstellungen" && <VerifiedLineups matchId={matchId} />}
     </div>
   </section>;
 }
