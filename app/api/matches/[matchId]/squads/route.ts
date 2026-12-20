@@ -114,7 +114,7 @@ export async function GET(
   const teamLists = await Promise.all(leagueCodes.map(getSportsDbTeams));
   const sportsDbTeams = teamLists.flat();
 
-  const resolvePlayers = async (team?: ProviderTeam) => {
+  const resolvePlayers = async (team?: ProviderTeam | null) => {
     if (!team?.name || !team.squad?.length) return [];
     const sportsDbTeam = findSportsDbTeam(sportsDbTeams, team.name);
     if (!sportsDbTeam) return [];
