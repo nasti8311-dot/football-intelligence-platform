@@ -7,7 +7,7 @@ type Player = { id?: number; name?: string; position?: string; shirtNumber?: num
 type Team = { id?: number; name?: string; lineup?: Player[]; bench?: Player[]; coach?: { name?: string } };
 type ProviderMatch = {
   status?: string;
-  minute?: number | null;
+  minute?: number | string | null;
   score?: { fullTime?: { home?: number | null; away?: number | null }; halfTime?: { home?: number | null; away?: number | null } };
   homeTeam?: Team;
   awayTeam?: Team;
@@ -31,7 +31,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ mat
 
   try {
     const response = await fetch(`https://api.football-data.org/v4/matches/${encodeURIComponent(match.sourceId)}`, {
-      headers: { "X-Auth-Token": apiKey },
+      headers: { "X-Auth-Token": apiKey, "X-Unfold-Lineups": "true", "X-Unfold-Bookings": "true", "X-Unfold-Subs": "true", "X-Unfold-Goals": "true" },
       cache: "no-store",
       signal: AbortSignal.timeout(9000),
     });
@@ -94,7 +94,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ mat
       available: Boolean(home.lineup?.length || away.lineup?.length || home.bench?.length || away.bench?.length),
       source: "football-data.org",
       status: providerStatus,
-      minute: data.minute ?? null,
+      minute: data.minute != null ? Number(data.minute) : null,
       score: { home: fullTime?.home ?? null, away: fullTime?.away ?? null, halfTimeHome: halfTime?.home ?? null, halfTimeAway: halfTime?.away ?? null },
       teams: [
         { name: home.name || match.homeTeam?.name || "Heim", coach: home.coach?.name || null, lineup: home.lineup || [], bench: home.bench || [] },
