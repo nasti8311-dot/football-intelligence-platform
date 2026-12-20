@@ -19,7 +19,7 @@ const LEAGUES = [
   "soccer_uefa_europa_conference_league",
 ];
 
-function slug(value: string) {
+function seasonFromDate(dateValue: string) {\n  const date = new Date(dateValue);\n  const startYear = date.getUTCMonth() >= 6 ? date.getUTCFullYear() : date.getUTCFullYear() - 1;\n  return `${startYear}/${String(startYear + 1).slice(-2)}`;\n}\n\nfunction slug(value: string) {
   return value
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
@@ -143,7 +143,7 @@ export async function GET(request: Request) {
           },
           update: {
             leagueId: league.id,
-            season: "2025/26",
+            season: seasonFromDate(event.commence_time),
             kickoff: event.commence_time ? new Date(event.commence_time) : null,
             status: "FINISHED",
             homeTeamId: homeTeam.id,
