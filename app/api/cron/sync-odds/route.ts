@@ -236,11 +236,14 @@ export async function GET() {
 
   let saved = 0;
   const writeErrors: string[] = [];
-  for (let i = 0; i < writes.length; i += 25) {
-    const batch = await Promise.allSettled(writes.slice(i, i + 25).map((write) => write()));
-    for (const result of batch) {
-      if (result.status === "fulfilled") saved++;
-      else writeErrors.push((result.reason as any)?.message || "Database write failed");
+  // Supabase transaction pooler is configured with connection_limit=1.
+  // Run writes one at a time to avoid exhausting Prisma's single connection.
+  for (const write of writes) {
+    try {
+      await write();
+      saved++;
+    } catch (error: any) {
+      writeErrors.push(error?.message || "Database write failed");
     }
   }
 
