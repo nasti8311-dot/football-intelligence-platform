@@ -1,3 +1,4 @@
+import { authorizeCron } from "@/lib/cron-auth";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { ODDS_SPORT_KEYS } from "@/lib/competitions";
@@ -18,7 +19,9 @@ function seasonFromDate(date: Date) {
   return `${startYear}/${String(startYear + 1).slice(-2)}`;
 }
 
-export async function GET() {
+export async function GET(request: Request) {
+  const unauthorized = authorizeCron(request);
+  if (unauthorized) return unauthorized;
   const apiKey = process.env.ODDS_API_KEY;
 
   if (!apiKey) {
