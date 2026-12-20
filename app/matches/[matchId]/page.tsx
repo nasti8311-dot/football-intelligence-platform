@@ -162,7 +162,7 @@ export default async function MatchDetailPage({
               KI-Spielanalyse
             </p>
             <h2 className="mt-2 text-3xl font-black">
-              {p.recommendation || p.premiumTier || "Model Pick"} · {p.bestMarket}
+              {p.recommendation || "Model Pick"} · {p.bestMarket}
             </h2>
 
             <p className="mt-4 text-slate-300">
