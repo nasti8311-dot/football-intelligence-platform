@@ -29,8 +29,8 @@ test("uses only completed matches before kickoff", () => {
     history.push(match("other-home-" + i, "other-away-" + i, 1, 1, i));
   }
   // These extreme results occur after the fixture and must not affect its estimate.
-  history.push(match("home", "future-opponent", 9, 0, 29));
-  history.push(match("future-opponent-2", "away", 0, 9, 29));
+  history.push(match("home", "future-opponent", 9, 0, 59));
+  history.push(match("future-opponent-2", "away", 0, 9, 59));
 
   const estimate = estimateHistoricalXg(history, {
     homeTeamId: "home",
