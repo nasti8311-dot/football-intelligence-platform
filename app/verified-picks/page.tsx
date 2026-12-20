@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import PremiumPickCard from "@/components/picks/PremiumPickCard";
+import { calculateGoalMarkets } from "@/lib/goal-markets";
 
 
 export const dynamic = "force-dynamic";
@@ -100,8 +101,9 @@ export default async function VerifiedPicksPage() {
         (p.match.bookmakerOdds?.length || 0) +
         (p.match.odds?.length || 0);
 
-      const over15 = 0;
-      const under35 = 0;
+      const goalMarkets = calculateGoalMarkets(Number(p.homeXg || 1.35), Number(p.awayXg || 1.15));
+      const over15 = goalMarkets.over15;
+      const under35 = goalMarkets.under35;
       const over25 = Number(p.over25 || 0);
       const btts = Number(p.bttsYes || 0);
 
