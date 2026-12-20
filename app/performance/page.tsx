@@ -48,7 +48,7 @@ export default async function PerformancePage() {
             Performance Dashboard
           </h1>
           <p className="mt-4 max-w-2xl text-sm leading-6 text-neutral-400">
-            Echte Auswertung gespeicherter Predictions. Keine Fake-Accuracy, sondern resolved Snapshots aus der Datenbank.
+            Auswertung gespeicherter Prognosen. Die Gesamtbilanz enthält auch ältere Modellversionen und darf nicht als unabhängiger Nachweis für die Genauigkeit des aktuellen Modells gelesen werden.
           </p>
         </section>
 
