@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 
 import { selectBestTip } from "@/lib/select-best-tip";
 import { calculateGoalMarkets } from "@/lib/goal-markets";
+import { calculate1x2Consensus } from "@/lib/market-validation";
 
 export const dynamic = "force-dynamic";
 
@@ -88,10 +89,25 @@ export async function GET() {
       const over25 = Number(p.over25 || goalMarkets.over25);
       const btts = Number(p.bttsYes || goalMarkets.btts);
 
-      const bestTip = selectBestTip({
-        homeWin: Number(p.homeWin || 0),
+      const homeName = p.match.homeTeam?.name || p.match.homeTeamId;
+      const awayName = p.match.awayTeam?.name || p.match.awayTeamId;
+      const consensus = calculate1x2Consensus(
+        p.match.bookmakerOdds || [],
+        homeName,
+        awayName,
+      );
+      const model1x2 = {
+        home: Number(p.homeWin || 0),
         draw: Number(p.draw || 0),
-        awayWin: Number(p.awayWin || 0),
+        away: Number(p.awayWin || 0),
+      };
+      const agrees = (model: number, market: number) => Math.abs(model - market) <= 18;
+      // Do not publish a 1X2 recommendation unless independent bookmaker
+      // consensus exists and the stored model is within 18 percentage points.
+      const bestTip = selectBestTip({
+        homeWin: consensus && agrees(model1x2.home, consensus.home) ? model1x2.home : 0,
+        draw: consensus && agrees(model1x2.draw, consensus.draw) ? model1x2.draw : 0,
+        awayWin: consensus && agrees(model1x2.away, consensus.away) ? model1x2.away : 0,
         over25,
         btts: btts,
         over15,
@@ -106,7 +122,8 @@ export async function GET() {
         market: bestTip.market,
         pick: bestTip.pick,
         probability: bestTip.probability,
-        confidence: oddsRows > 0 ? "Verifizierter Pick" : "KI-Prognose",
+        confidence: consensus ? "Quoten-Konsens geprüft" : "Modell-Prognose",
+        oddsConsensus: consensus ? { home: Number(consensus.home.toFixed(1)), draw: Number(consensus.draw.toFixed(1)), away: Number(consensus.away.toFixed(1)), bookmakers: consensus.bookmakers } : null,
         valueScore: Math.round(bestTip.score || p.valueScore || 0),
         oddsRows,
         over15,
