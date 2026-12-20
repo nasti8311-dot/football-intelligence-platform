@@ -135,7 +135,7 @@ export default async function MatchDetailPage({
               <p className="text-xs uppercase tracking-[0.3em] text-lime-300">
                 {row.league?.name || "Match"}
               </p>
-              <p className="mt-3 text-5xl font-black text-white">VS</p>
+              <div className="mt-3 flex flex-col items-center gap-2"><p className="text-5xl font-black tabular-nums text-white">{row.homeGoals != null && row.awayGoals != null ? `${row.homeGoals} : ${row.awayGoals}` : "VS"}</p><span className={`rounded-full px-3 py-1 text-[10px] font-black tracking-widest ${row.status === "LIVE" ? "bg-red-500/15 text-red-300" : row.status === "FINISHED" ? "bg-slate-700 text-slate-300" : "bg-lime-300/10 text-lime-300"}`}>{row.status === "LIVE" ? "● LIVE" : row.status === "FINISHED" ? "FULL TIME" : row.status === "POSTPONED" ? "VERSCHOBEN" : row.status === "CANCELLED" ? "ABGESAGT" : "KICK-OFF"}</span></div>
               <p className="mt-3 text-sm text-slate-400">
                 {row.kickoff
                   ? new Date(row.kickoff).toLocaleString("de-DE")
