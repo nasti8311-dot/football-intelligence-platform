@@ -9,7 +9,7 @@ export default function VerifiedLineups({ matchId: _matchId }: { matchId: string
 
   const label = (position?: string) => ({Goalkeeper:"Tor",Defence:"Abwehr",Midfield:"Mittelfeld",Offence:"Angriff"} as Record<string,string>)[position || ""] || position || "Spieler";
   return <div className="space-y-5">
-    <div className="flex items-center justify-between gap-3"><p className="text-xs font-bold uppercase tracking-wider text-lime-300">Quelle: football-data.org</p><p className="text-xs text-slate-500">Aktualisierung jede Minute</p></div>
+    <div className="flex items-center justify-between gap-3"><p className="text-xs font-bold uppercase tracking-wider text-lime-300">Quelle: football-data.org</p><p className="text-xs text-slate-500">Live-Daten werden automatisch aktualisiert</p></div>
     <div className="grid gap-4 lg:grid-cols-2">
       {data.teams.map((team) => <section key={team.name} className="rounded-2xl bg-slate-950/60 p-4">
         <h3 className="font-black text-white">{team.name}</h3>
