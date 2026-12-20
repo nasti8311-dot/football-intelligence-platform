@@ -1,3 +1,4 @@
+import { authorizeCron } from "@/lib/cron-auth";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { estimateHistoricalXg, type HistoricalMatch } from "@/lib/model/historical-xg";
@@ -58,7 +59,9 @@ function calculateMarkets(homeXg: number, awayXg: number) {
   };
 }
 
-export async function GET() {
+export async function GET(request: Request) {
+  const unauthorized = authorizeCron(request);
+  if (unauthorized) return unauthorized;
   try {
     const now = new Date();
     const end = new Date(now.getTime() + 48 * 60 * 60 * 1000);
