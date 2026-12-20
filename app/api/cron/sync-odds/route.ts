@@ -243,7 +243,7 @@ export async function GET() {
             market: "h2h",
           },
         }),
-        prisma.bookmakerOdds.createMany({ data: uniqueRows }),
+        prisma.bookmakerOdds.createMany({ data: uniqueRows, skipDuplicates: true }),
       ]);
       saved = created.count;
     } catch (error: any) {
