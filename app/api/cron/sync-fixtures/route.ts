@@ -1,3 +1,4 @@
+import { authorizeCron } from "@/lib/cron-auth";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { FOOTBALL_DATA_COMPETITIONS } from "@/lib/competitions";
@@ -125,7 +126,9 @@ async function syncCompetition(code: string) {
   return { code, imported };
 }
 
-export async function GET() {
+export async function GET(request: Request) {
+  const unauthorized = authorizeCron(request);
+  if (unauthorized) return unauthorized;
   const results = [];
 
   for (const code of competitions) {
