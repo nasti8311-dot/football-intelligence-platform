@@ -76,30 +76,12 @@ function matchScore(dbMatch: any, game: any) {
   return Math.max(normalScore, swappedScore);
 }
 
-async function syncSport(sport: string) {
+async function syncSport(sport: string, dbMatches: any[]) {
   const apiKey = process.env.ODDS_API_KEY;
 
   if (!apiKey) {
     throw new Error("Missing ODDS_API_KEY");
   }
-
-  const now = new Date();
-  const to = new Date(now.getTime() + 1000 * 60 * 60 * 24 * 3);
-
-  const dbMatches = await prisma.match.findMany({
-    where: {
-      kickoff: {
-        gte: now,
-        lte: to,
-      },
-    },
-    include: {
-      homeTeam: true,
-      awayTeam: true,
-      league: true,
-    },
-    take: 800,
-  });
 
   const url =
     `https://api.the-odds-api.com/v4/sports/${sport}/odds` +
@@ -109,15 +91,10 @@ async function syncSport(sport: string) {
     `&oddsFormat=decimal` +
     `&dateFormat=iso`;
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 10000);
-
   const res = await fetch(url, {
     cache: "no-store",
-    signal: controller.signal,
+    signal: AbortSignal.timeout(12000),
   });
-
-  clearTimeout(timeout);
 
   if (!res.ok) {
     const text = await res.text();
@@ -130,6 +107,7 @@ async function syncSport(sport: string) {
   let saved = 0;
 
   const debug: any[] = [];
+  const pendingWrites: Array<() => Promise<any>> = [];
 
   for (const game of games) {
     const oddsTime = new Date(game.commence_time).getTime();
@@ -183,7 +161,7 @@ async function syncSport(sport: string) {
               ? outcome.name
               : `${outcome.name} ${outcome.point ?? ""}`.trim();
 
-          await prisma.bookmakerOdds.upsert({
+          pendingWrites.push(() => prisma.bookmakerOdds.upsert({
             where: {
               matchId_bookmaker_market_outcome: {
                 matchId: match.id,
@@ -206,7 +184,7 @@ async function syncSport(sport: string) {
               impliedProb: implied(Number(outcome.price)),
               source: "the-odds-api",
             },
-          });
+          }));
 
           saved++;
         }
@@ -221,29 +199,58 @@ async function syncSport(sport: string) {
     matched,
     saved,
     debug,
+    pendingWrites,
   };
 }
 
 export async function GET() {
-  const results = [];
+  const now = new Date();
+  const to = new Date(now.getTime() + 1000 * 60 * 60 * 24 * 3);
+  const dbMatches = await prisma.match.findMany({
+    where: { kickoff: { gte: now, lte: to } },
+    include: { homeTeam: true, awayTeam: true, league: true },
+    take: 800,
+  });
 
-  for (const sport of sports) {
-    try {
-      results.push(await syncSport(sport));
-    } catch (e: any) {
+  const settled = await Promise.allSettled(
+    sports.map((sport) => syncSport(sport, dbMatches))
+  );
+  const results: any[] = [];
+  const writes: Array<() => Promise<any>> = [];
+
+  settled.forEach((item, index) => {
+    if (item.status === "fulfilled") {
+      const { pendingWrites, ...summary } = item.value;
+      results.push(summary);
+      writes.push(...pendingWrites);
+    } else {
+      const error: any = item.reason;
       results.push({
-        sport,
-        error:
-          e?.name === "AbortError"
-            ? "Odds API timeout"
-            : e?.message || "Unknown error",
+        sport: sports[index],
+        error: error?.name === "TimeoutError" || error?.name === "AbortError"
+          ? "Odds API timeout after 12 seconds"
+          : error?.message || "Unknown error",
       });
+    }
+  });
+
+  let saved = 0;
+  const writeErrors: string[] = [];
+  for (let i = 0; i < writes.length; i += 25) {
+    const batch = await Promise.allSettled(writes.slice(i, i + 25).map((write) => write()));
+    for (const result of batch) {
+      if (result.status === "fulfilled") saved++;
+      else writeErrors.push((result.reason as any)?.message || "Database write failed");
     }
   }
 
   return NextResponse.json({
-    ok: true,
+    ok: results.some((r) => !r.error),
     syncedAt: new Date().toISOString(),
+    dbMatches: dbMatches.length,
+    totalOddsSaved: saved,
+    totalWriteErrors: writeErrors.length,
+    writeErrorSample: writeErrors.slice(0, 3),
     results,
   });
 }
