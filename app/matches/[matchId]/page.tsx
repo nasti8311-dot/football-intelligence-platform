@@ -6,6 +6,7 @@ import MatchCenter from "@/components/matches/MatchCenter";
 import { MatchLiveProvider } from "@/components/matches/MatchLiveProvider";
 import LiveScoreDisplay from "@/components/matches/LiveScoreDisplay";
 import { analyzeNews } from "@/lib/news-intelligence";
+import { calculate1x2Consensus } from "@/lib/market-validation";
 
 export const dynamic = "force-dynamic";
 
@@ -88,8 +89,16 @@ export default async function MatchDetailPage({
   const newsRows: any[] = [];
   const newsIntel = analyzeNews(newsRows);
 
-  // Match details reuse the exact stored prediction shown in Daily Picks.
-  const p = snapshot
+  // Hold back 1X2 model picks when they materially conflict with independent odds.
+  const consensus = calculate1x2Consensus(row.bookmakerOdds || [], home, away);
+  const consensusProbability = snapshot?.market === "Heimsieg" ? consensus?.home
+    : snapshot?.market === "Unentschieden" ? consensus?.draw
+    : snapshot?.market === "Auswärtssieg" ? consensus?.away : null;
+  const snapshotMismatch = Boolean(snapshot && ["Heimsieg", "Unentschieden", "Auswärtssieg"].includes(snapshot.market)
+    && (consensusProbability == null || Math.abs(snapshot.probability - consensusProbability) > 18));
+
+  // Match details reuse the exact stored prediction shown in Daily Picks only if validated.
+  const p = snapshot && !snapshotMismatch
     ? {
         bestMarket: snapshot.market,
         bestWahrscheinlichkeit: snapshot.probability,
@@ -154,6 +163,18 @@ export default async function MatchDetailPage({
             </div>
           </div>
         </section>
+
+        {snapshotMismatch && (
+          <section className="rounded-3xl border border-amber-400/30 bg-amber-400/10 p-6">
+            <p className="text-xs font-black uppercase tracking-[0.2em] text-amber-300">Prognose zurückgehalten</p>
+            <h2 className="mt-2 text-xl font-black text-white">Modell und Markt stimmen nicht überein</h2>
+            <p className="mt-2 text-sm leading-6 text-slate-300">
+              Die gespeicherte 1X2-Prognose weicht deutlich vom unabhängigen Quoten-Konsens ab
+              {consensusProbability != null ? \` (\${snapshot?.probability.toFixed(1)}% Modell gegenüber \${consensusProbability.toFixed(1)}% Markt)\` : " oder es liegt kein belastbarer Quoten-Konsens vor"}.
+              Deshalb zeigen wir diesen Tipp nicht als Empfehlung an.
+            </p>
+          </section>
+        )}
 
         {p && (
           <section className="grid gap-4 md:grid-cols-4">
