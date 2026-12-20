@@ -108,7 +108,7 @@ export default function PremiumPickCard({
       </div>
 
       <div className="mt-5 flex items-center justify-between text-xs text-neutral-500">
-        <span>{oddsRows} Quotenquellen</span>
+        <span>{oddsRows} Quotenangebote</span>
         <span>Unkalibrierte Modellschätzung · keine Garantie</span>
       </div>
     </article>
