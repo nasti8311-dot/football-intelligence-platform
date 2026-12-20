@@ -1,28 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useMatchLiveData } from "@/components/matches/MatchLiveProvider";
 
-type Player = { id?: number; name?: string; position?: string; shirtNumber?: number };
-type TeamLineup = { name: string; coach: string | null; lineup: Player[]; bench: Player[] };
-type Payload = { ok: boolean; available: boolean; reason?: string | null; minute?: number | null; teams?: TeamLineup[]; events?: Array<{type:string;minute:number;added?:number|null;team:string;player:string;detail:string}> };
-
-export default function VerifiedLineups({ matchId }: { matchId: string }) {
-  const [data, setData] = useState<Payload | null>(null);
-  const [loading, setLoading] = useState(true);
-  useEffect(() => {
-    let current = true;
-    const load = () => fetch(`/api/matches/${encodeURIComponent(matchId)}/lineups`, { cache: "no-store" })
-      .then((r) => r.json())
-      .then((value: Payload) => { if (current) setData(value); })
-      .catch(() => { if (current) setData({ok:false,available:false,reason:"Aufstellungen konnten nicht geladen werden."}); })
-      .finally(() => { if (current) setLoading(false); });
-    void load();
-    const timer = window.setInterval(() => { void load(); }, 60000);
-    return () => { current = false; window.clearInterval(timer); };
-  }, [matchId]);
-
-  if (loading) return <p className="rounded-2xl bg-slate-950/50 p-5 text-sm text-slate-400">Bestätigte Aufstellungen werden geladen …</p>;
-  if (!data?.available || !data.teams?.length) return <p className="rounded-2xl border border-dashed border-white/10 bg-slate-950/40 p-5 text-sm text-slate-400">{data?.reason || "Noch keine bestätigte Aufstellung veröffentlicht. Die Daten werden automatisch erneut abgefragt."}</p>;
+export default function VerifiedLineups({ matchId: _matchId }: { matchId: string }) {
+  const data = useMatchLiveData();
+  if (!data || (!data.status && !data.reason)) return <p className="rounded-2xl bg-slate-950/50 p-5 text-sm text-slate-400">Bestätigte Aufstellungen werden geladen …</p>;
+  if (!data.available || !data.teams?.length) return <p className="rounded-2xl border border-dashed border-white/10 bg-slate-950/40 p-5 text-sm text-slate-400">{data.reason || "Noch keine bestätigte Aufstellung veröffentlicht. Die Daten werden automatisch erneut abgefragt."}</p>;
 
   const label = (position?: string) => ({Goalkeeper:"Tor",Defence:"Abwehr",Midfield:"Mittelfeld",Offence:"Angriff"} as Record<string,string>)[position || ""] || position || "Spieler";
   return <div className="space-y-5">
