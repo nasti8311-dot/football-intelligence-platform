@@ -55,8 +55,7 @@ export default async function PublicTrackRecordPage() {
           </h1>
 
           <p className="mt-6 max-w-2xl text-base leading-8 text-neutral-400">
-            Jede gespeicherte Prognose wird nach dem Spiel ausgewertet. So bleibt
-            die Modellqualität messbar.
+            Jede gespeicherte Prognose wird nach dem Spiel ausgewertet. Die historische Gesamtbilanz enthält auch ältere Modellversionen und ist deshalb kein isolierter Genauigkeitsnachweis für das aktuelle Modell.
           </p>
         </section>
 
