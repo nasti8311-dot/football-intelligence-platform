@@ -65,3 +65,15 @@ Vercel muss denselben `CRON_SECRET` als Projekt-Environment-Variable verwenden, 
 Die tägliche Ergebnis-Synchronisation allein liefert keine vollständige Saisonhistorie. Vor dem ersten belastbaren Prognoselauf sollten historische CSV-Spiele über `/admin/import` importiert werden. Die neue Pipeline benötigt mindestens fünf frühere Spiele pro beteiligtem Team und mindestens 20 frühere Ligaspiele als Basisrate. Andernfalls wird das Spiel bewusst übersprungen.
 
 Die Wahrscheinlichkeiten bleiben bis zu einem zeitlich getrennten Backtest und einer Kalibrierung ausdrücklich unkalibrierte Modellschätzungen.
+
+
+## Rolling Backtest (neues Modell)
+
+Nach dem Import ausreichender Historie kann ein diagnostischer Backtest mit dem konfigurierten `CRON_SECRET` aufgerufen werden:
+
+```bash
+curl -H "Authorization: Bearer $CRON_SECRET" \
+  "https://DEINE-DOMAIN/api/cron/backtest-historical-v2?limit=250"
+```
+
+Der Report enthält Multiclass-Brier-Score, Log Loss und Top-Outcome-Trefferquote, insgesamt und je Liga. Für jedes Testspiel werden ausschließlich frühere Ergebnisse verwendet. Das ist ein rollierender Diagnose-Backtest, noch kein unabhängiger, eingefrorener Holdout-Test.
