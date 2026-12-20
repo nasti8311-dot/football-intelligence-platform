@@ -43,14 +43,14 @@ export default async function PublicTrackRecordPage() {
     .sort((a, b) => b.total - a.total);
 
   return (
-    <main className="min-h-screen bg-[#050707] px-4 py-10 text-white md:px-8">
+    <main className="min-h-screen bg-[#070b0a] px-4 py-10 text-white md:px-8">
       <div className="mx-auto max-w-7xl space-y-8">
-        <section className="rounded-[2.5rem] border border-white/10 bg-white/[0.04] p-8">
-          <p className="text-xs font-black uppercase tracking-[0.25em] text-emerald-400">
+        <section className="rounded-[2rem] border border-[#a3f36b]/15 bg-gradient-to-br from-[#1a2a1c] to-[#0a0e0b] p-8">
+          <p className="text-xs font-black uppercase tracking-[0.25em] text-lime-300">
             Performance
           </p>
 
-          <h1 className="mt-4 text-5xl font-black">
+          <h1 className="mt-4 page-title text-5xl font-black">
             Historische Trefferquote
           </h1>
 
@@ -87,7 +87,7 @@ export default async function PublicTrackRecordPage() {
                     <td className="px-4 py-4 font-black">{m.market}</td>
                     <td className="px-4 py-4">{m.total}</td>
                     <td className="px-4 py-4">{m.wins}</td>
-                    <td className="px-4 py-4 font-black text-emerald-300">
+                    <td className="px-4 py-4 font-black text-lime-300">
                       {pct(m.accuracy)}
                     </td>
                   </tr>
