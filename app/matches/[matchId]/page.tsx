@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import TeamBadge from "@/components/TeamBadge";
+import PlayerGallery from "@/components/matches/PlayerGallery";
 import { analyzeNews } from "@/lib/news-intelligence";
 
 export const dynamic = "force-dynamic";
@@ -189,6 +190,8 @@ export default async function MatchDetailPage({
           <FormPanel title={`${home} Form`} rows={homeForm} team={home} />
           <FormPanel title={`${away} Form`} rows={awayForm} team={away} />
         </section>
+
+        <PlayerGallery matchId={matchId} />
 
         <section className="glass-card rounded-[2rem] p-6">
           <h2 className="text-2xl font-black">News-Auswertung</h2>
