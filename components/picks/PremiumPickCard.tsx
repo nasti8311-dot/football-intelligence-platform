@@ -71,21 +71,6 @@ export default function PremiumPickCard({
 
         <div className="flex flex-col items-end gap-2">
 
-          {valueScore && valueScore >= 92 ? (
-            <span className="rounded-full bg-yellow-400 px-3 py-1 text-[10px] font-black uppercase tracking-[0.25em] text-black">
-              TOP PICK
-            </span>
-          ) : null}
-          {probability >= 78 ? (
-            <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.25em] text-emerald-300">
-              Elite Pick
-            </span>
-          ) : probability >= 70 ? (
-            <span className="rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.25em] text-cyan-300">
-              Strong Edge
-            </span>
-          ) : null}
-
           <div className="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-bold text-white">
             {confidence}
           </div>
@@ -94,7 +79,7 @@ export default function PremiumPickCard({
 
       <div className="mt-5">
         <div className="mb-2 flex items-center justify-between text-xs uppercase tracking-[0.25em] text-neutral-500">
-          <span>Edge Meter</span>
+          <span>Auswahlranking</span>
           <span>{valueScore ?? score ?? 0}/100</span>
         </div>
 
@@ -111,8 +96,8 @@ export default function PremiumPickCard({
       <div className="mt-6 grid grid-cols-2 gap-3">
         <Metric label="Markt" value={market} />
         <Metric label="Tipp" value={pick} />
-        <Metric label="Wahrscheinlichkeit" value={`${probability}%`} />
-        <Metric label="Modellwert" value={valueScore ?? score ?? "—"} />
+        <Metric label="Modellwahrscheinlichkeit" value={`${probability}%`} />
+        <Metric label="Auswahlscore" value={valueScore ?? score ?? "—"} />
       </div>
 
       <div className="mt-5 grid grid-cols-2 gap-3">
@@ -124,7 +109,7 @@ export default function PremiumPickCard({
 
       <div className="mt-5 flex items-center justify-between text-xs text-neutral-500">
         <span>{oddsRows} Quotenquellen</span>
-        <span>Football IQ Modell</span>
+        <span>Unkalibrierte Modellschätzung · keine Garantie</span>
       </div>
     </article>
   );
